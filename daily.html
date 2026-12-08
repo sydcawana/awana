@@ -9,8 +9,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --ink:#1d2b4f; --ink2:#55617f; --paper:#fbf6ec; --card:#fff; --line:#eadfca;
-  --sun:#ffc43d; --sun2:#fff1c7; --red:#e2553b; --red2:#fde6e1; --green:#2f9e6e; --green2:#dff3e9;
+  --ink:#1a1a1a; --ink2:#5e5a4e; --paper:#fdf8e6; --card:#fff; --line:#ece2c2;
+  --sun:#ffd100; --sun2:#fff3b8; --black:#1a1a1a; --red:#e2553b; --red2:#fde6e1; --green:#2f9e6e; --green2:#dff3e9;
   --sky:#3d7fd9; --sky2:#e3eefc; --plum:#8a5cc7; --plum2:#efe6fb; --soil:#8b5e3c;
 }
 *{box-sizing:border-box}
@@ -132,7 +132,7 @@ blockquote cite{display:block;font-style:normal;font-size:13px;color:var(--ink2)
 /* 낭독 단계 */
 h3.step{display:flex;align-items:center;gap:8px}
 h3.step span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font-size:15px}
-.card.pick{border:2px solid var(--sun);box-shadow:0 3px 0 #f0c869}
+.card.pick{}
 .chips.scopes .chip{font-size:16px;padding:10px 16px;border-width:2px}
 .chips.scopes .chip.sel{background:var(--red);border-color:var(--red)}
 /* 괄호 단계 · 빈칸 */
@@ -154,6 +154,18 @@ cite .bl.show{color:var(--red);background:var(--red2);border-color:var(--red2)}
 .rec .btn.ghost{margin-top:6px}
 .chips.only{margin-top:10px}
 .chips.only .chip.sel{background:var(--green);border-color:var(--green)}
+/* 읽을 범위 고르기 */
+.prow{display:grid;grid-template-columns:40px 1fr;align-items:center;gap:8px;margin-top:10px}
+.plabel{font-size:13px;font-weight:800;color:var(--ink2)}
+.seg2{display:flex;flex-wrap:wrap;gap:3px;background:var(--paper);border-radius:14px;padding:4px}
+.seg2 button{flex:1 1 auto;border:0;background:none;border-radius:10px;padding:9px 8px;font-family:Jua;font-size:16px;color:var(--ink2);white-space:nowrap}
+.seg2 button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg2 button em{font-style:normal;font-size:12px;color:#b5aa95;margin-left:2px}
+.seg2 button.on em{color:var(--red)}
+.psum{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:10px 14px;border-radius:12px;background:var(--sun2)}
+.psum b{font-family:Jua;font-weight:400;font-size:17px}
+.psum span{font-size:13px;color:var(--ink2);font-weight:700}
+.center0{text-align:center}
 /* 저장한 이름 */
 .accs{display:flex;flex-direction:column;gap:8px}
 .acc{display:flex;gap:6px}
@@ -231,6 +243,55 @@ h3 small{font-family:'Nanum Gothic'}
 audio{width:100%;margin:6px 0}
 .sent{text-align:center}.sent b{font-family:Jua;font-weight:400;font-size:22px;color:var(--green)}
 @media (max-width:380px){.hole-cell{height:88px}.mole{font-size:13px}.prompt{font-size:18px}}
+
+/* ===== 어와나 색 (노랑 + 검정) ===== */
+body{background:var(--paper)}
+.top{background:var(--black);color:var(--sun);margin:0 -14px 6px;padding:16px 18px 18px;border-radius:0 0 24px 24px;align-items:center}
+.brand{font-size:23px}
+.logo{color:var(--sun);text-shadow:none}
+.eyebrow{background:var(--sun);color:var(--black);font-size:12px}
+.dday{background:var(--sun);color:var(--black)}
+.btn{background:var(--sun);color:var(--black);border:2.5px solid var(--black);box-shadow:0 4px 0 var(--black)}
+.btn:active{box-shadow:0 1px 0 var(--black)}
+.btn.big{background:var(--sun);border:3px solid var(--black);box-shadow:0 5px 0 var(--black)}
+.btn.soft{background:#fff;color:var(--black)}
+.btn.ghost{background:#fff;border:2.5px solid var(--black);box-shadow:0 3px 0 var(--black)}
+.seg button{border:2.5px solid var(--black)}
+.seg button.on{background:var(--sun);color:var(--black);box-shadow:0 4px 0 var(--black)}
+.tab.on{color:var(--black)}
+h3.step span{background:var(--sun);color:var(--black);border:2px solid var(--black)}
+.seg2 button.on{background:var(--sun);color:var(--black);box-shadow:0 0 0 2px var(--black)}
+.seg2 button.on em{color:var(--black)}
+.psum{background:var(--black)}
+.psum b{color:var(--sun)}.psum span{color:#d8d2bd}
+.chip.sel{background:var(--black);border-color:var(--black);color:var(--sun)}
+.score{color:var(--black)}
+.score small{color:var(--ink2)}
+.dots i.cur{background:var(--sun);box-shadow:0 0 0 1.5px var(--black)}
+.sd.on b{background:var(--sun);color:var(--black);box-shadow:inset 0 0 0 2.5px var(--black)}
+.sd.today b{border-color:var(--black)}
+.wk.cur{outline-color:var(--black)}
+.bigstamp{background:var(--sun);color:var(--black);box-shadow:inset 0 0 0 5px var(--black)}
+.bigstamp.rv{background:var(--sun);box-shadow:inset 0 0 0 5px var(--black)}
+.recbtn{border-color:var(--sun2)}
+.recbtn i{background:var(--red)}
+#recbar{background:var(--black);color:var(--sun)}
+#recbar .dot{background:var(--red)}
+#recbar button{background:var(--sun);color:var(--black)}
+#recbar.paused{background:#5e5a4e}
+.refbig{background:var(--black);color:var(--sun)}
+.timer i{background:var(--sun)}
+.ok-mark{background:var(--sun2)}
+.accbtn{border-color:var(--black);box-shadow:0 3px 0 var(--black)}
+.accbtn:active{box-shadow:0 1px 0 var(--black)}
+ul.board li.mine,ol.rank li.mine{background:var(--sun2)}
+.tile{border-color:var(--black);box-shadow:0 3px 0 var(--black)}
+.cat.c-order,.cat.c-extra{background:var(--sun2);color:#7a5c00}
+.chips.scopes .chip.sel{background:var(--black);border-color:var(--black);color:var(--sun)}
+.practice{border-color:var(--ink2)}
+.today.done .score{color:var(--black)}
+.card{box-shadow:0 2px 0 var(--line)}
+.auth input:focus,.auth select:focus{border-color:var(--black)}
 </style>
 </head>
 <body>
@@ -1094,12 +1155,25 @@ function renderScript() {
   var cnt = (S.onlyUnknown ? unknown : total);
   var pickBox = document.getElementById('scopepick');
   if (pickBox) {
-    pickBox.innerHTML = '<h3 class="step"><span>1</span>읽을 범위 고르기</h3><div class="chips scopes">' + chips + '</div>' +
-      '<div class="chips only"><button class="chip ' + (!S.onlyUnknown ? 'sel' : '') + '" data-only="0">전부 ' + total + '</button>' +
-      '<button class="chip ' + (S.onlyUnknown ? 'sel' : '') + '" data-only="1">모르는 것만 ' + unknown + '</button></div>' +
-      '<div class="chips levels">' + LEVELS.map(function (l, i) { return '<button class="chip ' + ((S.level || 0) === i ? 'sel' : '') + '" data-level="' + i + '">' + l + '</button>'; }).join('') + '</div>' +
-      ((S.level || 0) ? '<p class="hint">빈칸(출처 포함)을 누르면 살짝 보여요. 다시 누르면 가려져요.</p>' : '') +
-      '<p class="muted">지금 고른 범위: <b>' + esc(scopeLabel()) + '</b> · 말씀 ' + (S.onlyUnknown ? unknown : total) + '개</p>';
+    var seg = function (items) {
+      return '<div class="seg2">' + items.map(function (it) {
+        return '<button class="' + (it.on ? 'on' : '') + '" ' + it.attr + '>' + it.label + '</button>';
+      }).join('') + '</div>';
+    };
+    var scopeItems = [{ label: '전체', on: S.scope === 'all', attr: 'data-scope="all"' }].concat(units.map(function (x) {
+      return { label: esc(bank.book.kind === 'tnt' ? 'Q' + x.key : x.key), on: S.scope === x.key, attr: 'data-scope="' + esc(x.key) + '"' };
+    }));
+    var L = S.level || 0;
+    pickBox.innerHTML = '<h3 class="step"><span>1</span>무엇을 읽을까요?</h3>' +
+      '<div class="prow"><span class="plabel">범위</span>' + seg(scopeItems) + '</div>' +
+      '<div class="prow"><span class="plabel">말씀</span>' + seg([
+        { label: '전부 <em>' + total + '</em>', on: !S.onlyUnknown, attr: 'data-only="0"' },
+        { label: '모르는 것만 <em>' + unknown + '</em>', on: !!S.onlyUnknown, attr: 'data-only="1"' }]) + '</div>' +
+      '<div class="prow"><span class="plabel">빈칸<br>단계</span>' + seg(LEVELS.map(function (l, i) {
+        return { label: i ? String(i) : '없음', on: L === i, attr: 'data-level="' + i + '"' };
+      })) + '</div>' +
+      '<div class="psum"><b>' + esc(scopeLabel()) + '</b><span>말씀 ' + (S.onlyUnknown ? unknown : total) + '개</span></div>' +
+      (L ? '<p class="hint center0">빈칸(출처 포함)을 누르면 살짝 보여요. 다시 누르면 가려져요.</p>' : '');
     pickBox.querySelectorAll('[data-only]').forEach(function (c) {
       c.onclick = function () { if (R && R.state === 'recording') return; S.onlyUnknown = c.dataset.only === '1'; renderScript(); refreshRecLabel(); };
     });
