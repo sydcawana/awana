@@ -139,10 +139,10 @@ h3.step span{display:grid;place-items:center;width:26px;height:26px;border-radiu
 .chips.levels{margin-top:10px}
 .chips.levels .chip{font-size:14px}
 .chips.levels .chip.sel{background:var(--sky);border-color:var(--sky)}
-.bl{color:transparent;background:repeating-linear-gradient(transparent 0 78%,var(--sky) 78% 88%,transparent 88%);border-radius:4px;cursor:pointer;padding:0 2px;-webkit-user-select:none;user-select:none}
-cite .bl{background:repeating-linear-gradient(transparent 0 70%,var(--red) 70% 85%,transparent 85%)}
-.bl.show{color:var(--sky);background:var(--sky2)}
-cite .bl.show{color:var(--red);background:var(--red2)}
+.bl{display:inline;-webkit-box-decoration-break:clone;box-decoration-break:clone;color:transparent;background:#fff;border:1.5px solid #b9cdea;border-radius:999px;padding:0 6px;line-height:1.45;margin:1px 0;cursor:pointer;-webkit-user-select:none;user-select:none;vertical-align:baseline}
+cite .bl{border-color:#efb2a4}
+.bl.show{color:var(--sky);background:var(--sky2);border-color:var(--sky2)}
+cite .bl.show{color:var(--red);background:var(--red2);border-color:var(--red2)}
 #recbar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;gap:10px;justify-content:center;padding:10px 14px calc(10px);padding-top:max(10px,env(safe-area-inset-top));background:var(--red);color:#fff;font-family:Jua;font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 #recbar .dot{width:12px;height:12px;border-radius:50%;background:#fff;animation:blink 1s infinite}
 #recbar button{margin-left:4px;border:0;background:#fff;color:var(--red);border-radius:10px;padding:7px 14px;font-family:Jua;font-size:17px}
