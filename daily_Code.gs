@@ -33,7 +33,10 @@ function setup() {
   setHead_(ensureSheet_(ss, '기록', []), ['날짜', '이름', '핸드북', '점수', '맞힌 수', '걸린 시간(초)', '제출 시각']);
   setHead_(ensureSheet_(ss, '낭독', []), ['날짜', '이름', '핸드북', '범위', '파일 이름', '파일 링크', '길이(초)', '제출 시각']);
   setHead_(ensureSheet_(ss, '복습', []), ['이름', '핸드북', '문제 날짜', '문항 번호', '복습 횟수', '상태', '마지막 복습', '추가 시각']);
-  readRoot_().getName(); // 드라이브 권한 요청 + 폴더 접근 확인
+  // 드라이브 쓰기 권한 요청 + 폴더에 만들 수 있는지 확인 (확인용 폴더는 바로 휴지통으로)
+  var t = readRoot_().createFolder('권한 확인용');
+  t.setTrashed(true);
+  Logger.log('드라이브 폴더 쓰기 확인 완료: ' + readRoot_().getName());
 }
 
 function setHead_(sh, head) {
