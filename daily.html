@@ -773,11 +773,12 @@ function loadBank(slug) {
 /* ---------- 기록 (이 기기에 보관, 서버 기록이 오면 덮어씀) ---------- */
 /* quiz: { 날짜: {best, tries} }, read: { 날짜: 올린 횟수 } */
 function localStatus() { return store('awq-status:' + S.user.nick) || { quiz: {}, read: {} }; }
-function saveStatus(st) { store('awq-status:' + S.user.nick, { quiz: st.quiz || {}, read: st.read || {} }); }
+function saveStatus(st) { store('awq-status:' + S.user.nick, { quiz: st.quiz || {}, read: st.read || {}, review: st.review || [] }); }
 function mergeStatus(j) {
   var st = localStatus();
   if (j.quiz) st.quiz = j.quiz;
   if (j.read) st.read = j.read;
+  if (j.review) st.review = j.review;
   saveStatus(st);
 }
 function quizStamp(st, d) { return !!(st.quiz[d] && st.quiz[d].best >= 100); }
@@ -1126,20 +1127,29 @@ function sendRec() {
 /* ---------- 문제 풀기 ---------- */
 var Q = null;
 var REVIEW_MAX = 3, REVIEW_TRIES = 3;
-/* 복습 목록 (이 기기, 이름별): [{book, date, k(문항 번호), tries}] */
-function reviewKey() { return 'awq-review:' + S.user.nick; }
-function reviewPool() { return store(reviewKey()) || []; }
-function saveReview(list) { store(reviewKey(), list); }
-/* 하루에 최대 3문제만 남김 (틀린 게 더 많으면 무작위로 3개) */
+/* 복습 목록: 서버(시트 '복습' 탭)가 있으면 거기, 없으면 이 기기
+   항목 {book, date, k(문항 번호), tries, state('남음'|'통과'), last(마지막 복습 날짜)} */
+function reviewAll() {
+  if (online()) return localStatus().review || [];
+  return store('awq-review:' + S.user.nick) || [];
+}
+function reviewPool() { return reviewAll().filter(function (x) { return x.state !== '통과'; }); }
+function saveLocalReview(list) {
+  if (online()) { var st = localStatus(); st.review = list; saveStatus(st); }
+  else store('awq-review:' + S.user.nick, list);
+}
+function pickWrong(ks) { return shuffle(ks, Math.random).slice(0, REVIEW_MAX); }
 function addReview(book, date, ks) {
-  var list = reviewPool();
+  var list = reviewAll();
   var have = list.filter(function (x) { return x.book === book && x.date === date; });
-  ks = shuffle(ks.filter(function (k) { return !have.some(function (x) { return x.k === k; }); }), Math.random)
-    .slice(0, Math.max(0, REVIEW_MAX - have.length));
-  ks.forEach(function (k) {
-    if (!list.some(function (x) { return x.book === book && x.date === date && x.k === k; })) list.push({ book: book, date: date, k: k, tries: 0 });
-  });
-  saveReview(list);
+  ks.filter(function (k) { return !have.some(function (x) { return x.k === k; }); })
+    .slice(0, Math.max(0, REVIEW_MAX - have.length))
+    .forEach(function (k) { list.push({ book: book, date: date, k: k, tries: 0, state: '남음', last: '' }); });
+  saveLocalReview(list);
+}
+function reviewedToday(book, date) {
+  if (store('awq-reviewed:' + S.user.nick) === date) return true;
+  return reviewAll().some(function (x) { return x.book === book && x.last === date; });
 }
 
 function startQuiz(date) {
@@ -1153,7 +1163,7 @@ function startQuiz(date) {
     Q.i = Q.order[0];
     /* 그날 처음 시작할 때만, 전에 틀린 문제 복습 */
     var doneKey = 'awq-reviewed:' + S.user.nick;
-    if (official && store(doneKey) !== date) {
+    if (official && !reviewedToday(bank.book.slug, date)) {
       var pool = reviewPool().filter(function (x) { return x.book === bank.book.slug && x.date < date; });
       if (pool.length) {
         store(doneKey, date);
@@ -1173,14 +1183,20 @@ function startQuiz(date) {
 }
 
 function finishReview() {
-  var list = reviewPool(), passed = 0;
+  var list = reviewAll();
   Q.revItems.forEach(function (x, j) {
-    var it = list.filter(function (y) { return y.book === x.book && y.date === x.date && y.k === x.k; })[0];
+    var it = list.filter(function (y) { return y.state !== '통과' && y.book === x.book && y.date === x.date && y.k === x.k; })[0];
     if (!it) return;
-    it.tries++;
-    if (Q.rok[j] || it.tries >= REVIEW_TRIES) { list.splice(list.indexOf(it), 1); passed++; }
+    it.tries++; it.last = Q.date;
+    if (Q.rok[j] || it.tries >= REVIEW_TRIES) it.state = '통과';
   });
-  saveReview(list);
+  if (!online()) list = list.filter(function (x) { return x.state !== '통과'; });
+  saveLocalReview(list);
+  if (online()) {
+    api(authBody({ action: 'reviewDone', items: Q.revItems.map(function (x, j) { return { book: x.book, date: x.date, k: x.k, ok: !!Q.rok[j] }; }) }))
+      .then(function (j) { if (j.review) mergeStatus(j); }).catch(function () {});
+  }
+  list = list.filter(function (x) { return x.state !== '통과'; });
   var got = Q.order.filter(function (j) { return Q.rok[j]; }).length;
   frame('<section class="card result"><div class="tlabel">복습 끝!</div><div class="score">' + got + '<small>/' + Q.order.length + '</small></div>' +
     '<p class="cheer">' + (got === Q.order.length ? '모두 맞혔어요!' : '틀린 건 다음에 또 나와요.') + '</p>' +
@@ -1403,8 +1419,9 @@ function finish() {
   var correct = Q.ok.filter(Boolean).length, score = correct * 10, ms = Q.ms;
   var status = '';
   if (Q.official) {
-    var wrongKs = Q.quiz.questions.map(function (_, k) { return k; }).filter(function (k) { return !Q.ok[k]; });
+    var wrongKs = pickWrong(Q.quiz.questions.map(function (_, k) { return k; }).filter(function (k) { return !Q.ok[k]; }));
     if (wrongKs.length) addReview(Q.bank.book.slug, Q.date, wrongKs);
+    Q.wrongKs = wrongKs;
     var st = localStatus(), q0 = st.quiz[Q.date] || { best: 0, tries: 0 };
     q0.tries++; if (score > q0.best) q0.best = score; st.quiz[Q.date] = q0; saveStatus(st);
     status = online() ? '<p id="sendst" class="muted">기록을 올리는 중…</p>' : '<p class="muted">서버가 연결되지 않아 이 기기에만 기록했어요.</p>';
@@ -1431,7 +1448,7 @@ function finish() {
     startRedo(Q.quiz.questions.map(function (_, k) { return k; }).filter(function (k) { return !Q.ok[k]; }));
   };
   if (Q.official && online()) {
-    api(authBody({ action: 'submit', book: S.user.book, date: Q.date, correct: correct, ms: ms }))
+    api(authBody({ action: 'submit', book: S.user.book, date: Q.date, correct: correct, ms: ms, wrong: Q.wrongKs || [] }))
       .then(function (j) { mergeStatus(j); S.board = null; var el = document.getElementById('sendst'); if (el) el.textContent = '기록했어요!'; })
       .catch(function (e) { var el = document.getElementById('sendst'); if (el) el.textContent = '기록하지 못했어요: ' + e.message; });
   }

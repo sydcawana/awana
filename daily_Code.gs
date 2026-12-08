@@ -32,6 +32,7 @@ function setup() {
   setHead_(ensureSheet_(ss, '회원', []), ['이름', '비밀번호(암호화)', '핸드북', '가입 시각']);
   setHead_(ensureSheet_(ss, '기록', []), ['날짜', '이름', '핸드북', '점수', '맞힌 수', '걸린 시간(초)', '제출 시각']);
   setHead_(ensureSheet_(ss, '낭독', []), ['날짜', '이름', '핸드북', '범위', '파일 이름', '파일 링크', '길이(초)', '제출 시각']);
+  setHead_(ensureSheet_(ss, '복습', []), ['이름', '핸드북', '문제 날짜', '문항 번호', '복습 횟수', '상태', '마지막 복습', '추가 시각']);
   readRoot_().getName(); // 드라이브 권한 요청 + 폴더 접근 확인
 }
 
@@ -80,6 +81,7 @@ function handle_(p) {
       case 'board': return out_(board_(p));
       case 'read': return out_(read_(p));
       case 'status': return out_(status_(p));
+      case 'reviewDone': return out_(reviewDone_(p));
       default: return out_({ ok: true, today: today_() });
     }
   } catch (err) {
@@ -172,6 +174,7 @@ function submit_(p) {
   if (!(correct >= 0 && correct <= 10)) throw new Error('점수 오류');
   var sec = Math.max(1, Math.round(Number(p.ms) / 1000));
   SpreadsheetApp.getActive().getSheetByName('기록').appendRow([today, m.nick, p.book || m.book, correct * 10, correct, sec, new Date()]);
+  addReview_(m, p.book || m.book, today, p.wrong);
   return status_(p, m);
 }
 
@@ -239,5 +242,55 @@ function status_(p, m) {
     var q = quiz[r.date] || (quiz[r.date] = { best: 0, tries: 0 });
     q.tries++; if (r.score > q.best) q.best = r.score;
   });
-  return { ok: true, today: today_(), read: read, quiz: quiz };
+  return { ok: true, today: today_(), read: read, quiz: quiz, review: reviewRows_(m.nick).map(function (r) { return r.item; }) };
+}
+
+/* ---------- 틀린 문제 복습 ---------- */
+var REVIEW_MAX = 3, REVIEW_TRIES = 3;
+
+function reviewRows_(nick) {
+  var sh = SpreadsheetApp.getActive().getSheetByName('복습');
+  if (!sh) return [];
+  var v = sh.getDataRange().getValues(), list = [];
+  for (var i = 1; i < v.length; i++) {
+    if (v[i][0] === '' || String(v[i][0]) !== nick) continue;
+    var d = v[i][2] instanceof Date ? Utilities.formatDate(v[i][2], 'Asia/Seoul', 'yyyy-MM-dd') : String(v[i][2]);
+    var last = v[i][6] instanceof Date ? Utilities.formatDate(v[i][6], 'Asia/Seoul', 'yyyy-MM-dd') : String(v[i][6] || '');
+    list.push({ row: i + 1, item: { book: String(v[i][1]), date: d, k: Number(v[i][3]), tries: Number(v[i][4]) || 0, state: String(v[i][5]), last: last } });
+  }
+  return list;
+}
+
+/* 첫 풀이에서 틀린 문항 번호를 하루 최대 3개까지 남김 */
+function addReview_(m, book, date, wrong) {
+  if (!wrong || !wrong.length) return;
+  var sh = SpreadsheetApp.getActive().getSheetByName('복습');
+  if (!sh) return;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var have = reviewRows_(m.nick).filter(function (r) { return r.item.book === book && r.item.date === date; });
+    var room = REVIEW_MAX - have.length;
+    wrong.map(Number).filter(function (k) { return k >= 0 && k <= 9 && Math.floor(k) === k; })
+      .filter(function (k) { return !have.some(function (r) { return r.item.k === k; }); })
+      .slice(0, Math.max(0, room))
+      .forEach(function (k) { sh.appendRow([m.nick, book, date, k, 0, '남음', '', new Date()]); });
+  } finally { lock.releaseLock(); }
+}
+
+/* 복습 결과: 맞히거나 3번 나오면 '통과' */
+function reviewDone_(p) {
+  var m = auth_(p), today = today_();
+  var sh = SpreadsheetApp.getActive().getSheetByName('복습');
+  var rows = reviewRows_(m.nick);
+  (p.items || []).forEach(function (it) {
+    var r = rows.filter(function (x) { return x.item.state === '남음' && x.item.book === it.book && x.item.date === it.date && x.item.k === Number(it.k); })[0];
+    if (!r) return;
+    var tries = r.item.tries + 1;
+    sh.getRange(r.row, 5).setValue(tries);
+    sh.getRange(r.row, 6).setValue(it.ok || tries >= REVIEW_TRIES ? '통과' : '남음');
+    sh.getRange(r.row, 7).setValue(today);
+    r.item.state = '';
+  });
+  return status_(p, m);
 }
