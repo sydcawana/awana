@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>어와나 성경퀴즈대회 준비 매일 도전! · SYDC</title>
+<title>성경퀴즈대회 준비 · SYDC</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
@@ -129,6 +129,14 @@ blockquote cite{display:block;font-style:normal;font-size:13px;color:var(--ink2)
 .review li span{font-weight:800;width:16px}.review li.g span{color:var(--green)}.review li.r span{color:var(--red)}
 .review em{font-style:normal;color:var(--ink2);flex:none}
 .seed{font-size:11px;color:#b5aa95;margin:14px 0 0}
+/* 저장한 이름 */
+.accs{display:flex;flex-direction:column;gap:8px}
+.acc{display:flex;gap:6px}
+.accbtn{flex:1;display:flex;align-items:baseline;gap:10px;text-align:left;border:2px solid var(--ink);background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 3px 0 var(--ink)}
+.accbtn b{font-family:Jua;font-weight:400;font-size:22px}
+.accbtn small{color:var(--ink2);font-size:13px}
+.accbtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.accdel{border:0;background:none;color:#c9bca4;font-size:16px;padding:0 8px}
 /* 큰 정답 · 외우기 */
 .bigans{margin:10px 0;padding:14px 16px;background:#fff;border:3px solid var(--green);border-radius:14px;font-size:24px;font-weight:800;line-height:1.4;color:var(--ink);word-break:keep-all}
 .bigans small{display:block;font-size:13px;color:var(--green);margin-bottom:2px}
@@ -780,17 +788,36 @@ function frame(inner, opts) {
   var dleft = dayDiff(kstToday(), END_DATE);
   var badge = dleft > 0 ? 'D-' + dleft : (dleft === 0 ? 'D-DAY' : '');
   $app.innerHTML =
-    '<header class="top"><div class="brand"><div class="eyebrow">SYDC</div><span class="logo">✦</span> 어와나 성경퀴즈대회 준비<br>매일 도전!</div>' +
+    '<header class="top"><div class="brand"><div class="eyebrow">SYDC</div><span class="logo">✦</span> 성경퀴즈대회 준비</div>' +
     (badge ? '<div class="dday" title="1월 16일 대회까지">' + badge + '</div>' : '') + '</header>' +
     '<main class="' + (opts.cls || '') + '">' + inner + '</main>';
 }
 
+/* ---------- 이 기기에 저장한 이름들 ---------- */
+function accounts() { return store('awq-accounts') || []; }
+function remember(u) {
+  var list = accounts().filter(function (x) { return x.nick !== u.nick; });
+  list.unshift({ nick: u.nick, pin: u.pin, book: u.book, local: u.local });
+  store('awq-accounts', list.slice(0, 8));
+}
+function enterAs(u) { S.user = u; store('awq-user', u); remember(u); S.status = null; S.board = null; showHome(); }
+
 /* ---------- 가입 / 로그인 ---------- */
+function accountsHtml() {
+  var list = accounts();
+  if (!list.length) return '';
+  return '<section class="card"><h3>이름을 눌러 바로 들어가요</h3><div class="accs">' + list.map(function (u, i) {
+    return '<div class="acc"><button class="accbtn" data-acc="' + i + '"><b>' + esc(u.nick) + '</b><small>' + esc((bookOf(u.book) || {}).name || '') + '</small></button>' +
+      '<button class="accdel" data-del="' + i + '" aria-label="이 기기에서 지우기">✕</button></div>';
+  }).join('') + '</div></section>';
+}
+
 function showAuth(mode, msg) {
   S.screen = 'auth';
   mode = mode || 'signup';
   var bookOpts = BOOKS.map(function (b) { return '<option value="' + b.slug + '">' + esc(b.name) + '</option>'; }).join('');
   frame(
+    accountsHtml() +
     '<section class="card auth">' +
     '<div class="tabs"><button class="tab ' + (mode === 'signup' ? 'on' : '') + '" data-m="signup">처음이에요</button>' +
     '<button class="tab ' + (mode === 'login' ? 'on' : '') + '" data-m="login">가입했어요</button></div>' +
@@ -805,12 +832,21 @@ function showAuth(mode, msg) {
     (API_URL ? '' : '<p class="note">아직 서버(구글 시트)가 연결되지 않아, 이 기기에서만 연습할 수 있어요.</p>')
   );
   $app.querySelectorAll('.tab').forEach(function (t) { t.onclick = function () { showAuth(t.dataset.m); }; });
+  $app.querySelectorAll('[data-acc]').forEach(function (b) {
+    b.onclick = function () { var u = accounts()[+b.dataset.acc]; if (u) enterAs(u); };
+  });
+  $app.querySelectorAll('[data-del]').forEach(function (b) {
+    b.onclick = function () {
+      var list = accounts(), u = list[+b.dataset.del];
+      if (u && confirm(u.nick + ' 이름을 이 기기에서 지울까요? (가입 기록은 그대로예요)')) { list.splice(+b.dataset.del, 1); store('awq-accounts', list); showAuth(mode); }
+    };
+  });
   document.getElementById('af').onsubmit = function (e) {
     e.preventDefault();
     var f = e.target, nick = f.nick.value.trim(), pin = f.pin.value.trim(), book = f.book ? f.book.value : null;
     if (!/^\d{4}$/.test(pin)) return showAuth(mode, '비밀번호는 숫자 4자리예요.');
     var btn = f.querySelector('button'); btn.disabled = true; btn.textContent = '잠깐만요…';
-    var done = function (u) { S.user = u; store('awq-user', u); S.status = null; S.board = null; showHome(); };
+    var done = enterAs;
     if (!API_URL) return done({ nick: nick, pin: pin, book: book || 'adventure1', local: true });
     api({ action: mode, nick: nick, pin: pin, book: book })
       .then(function (j) { done({ nick: j.nick, pin: pin, book: j.book }); })
@@ -855,10 +891,10 @@ function showHome() {
   var nav = '<nav class="seg"><button class="' + (S.tab === 'quiz' ? 'on' : '') + '" data-tab="quiz">🧩 매일 퀴즈</button>' +
     '<button class="' + (S.tab === 'read' ? 'on' : '') + '" data-tab="read">🎙️ 매일 낭독</button></nav>';
   var hello = '<section class="hello"><div><b>' + esc(u.nick) + '</b>님, 반가워요!</div>' +
-    '<div class="me"><span>' + esc(bookOf(u.book).name) + '</span> <button class="link" id="chbook">바꾸기</button> · <button class="link" id="logout">나가기</button></div></section>';
+    '<div class="me"><span>' + esc(bookOf(u.book).name) + '</span> <button class="link" id="chbook">바꾸기</button> · <button class="link" id="logout">다른 이름</button></div></section>';
   frame(hello + nav + '<div id="pane"></div>');
   $app.querySelectorAll('[data-tab]').forEach(function (x) { x.onclick = function () { if (R && R.state === 'recording') return; S.tab = x.dataset.tab; showHome(); }; });
-  document.getElementById('logout').onclick = function () { if (confirm('이 기기에서 나갈까요?')) { forget('awq-user'); S.user = null; S.status = null; S.board = null; showAuth('login'); } };
+  document.getElementById('logout').onclick = function () { { forget('awq-user'); S.user = null; S.status = null; S.board = null; showAuth(accounts().length ? 'login' : 'signup'); } };
   document.getElementById('chbook').onclick = changeBook;
   renderPane();
   if (!S.status && online() && !S.statusLoading) refreshStatus();
@@ -878,7 +914,7 @@ function changeBook() {
   var a = prompt('핸드북 번호를 적어 주세요.\n' + list);
   var b = BOOKS[parseInt(a, 10) - 1];
   if (!b) return;
-  var apply = function () { u.book = b.slug; store('awq-user', u); S.scope = 'all'; showHome(); };
+  var apply = function () { u.book = b.slug; store('awq-user', u); remember(u); S.scope = 'all'; showHome(); };
   if (!online()) return apply();
   api(authBody({ action: 'setBook', book: b.slug })).then(apply).catch(function (e) { alert(e.message); });
 }
@@ -1346,7 +1382,7 @@ function finish() {
 /* ---------- 시작 ---------- */
 (function init() {
   S.user = store('awq-user');
-  if (S.user) showHome(); else showAuth('signup');
+  if (S.user) { remember(S.user); showHome(); } else showAuth(accounts().length ? 'login' : 'signup');
 })();
 
 </script>
