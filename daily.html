@@ -129,6 +129,12 @@ blockquote cite{display:block;font-style:normal;font-size:13px;color:var(--ink2)
 .review li span{font-weight:800;width:16px}.review li.g span{color:var(--green)}.review li.r span{color:var(--red)}
 .review em{font-style:normal;color:var(--ink2);flex:none}
 .seed{font-size:11px;color:#b5aa95;margin:14px 0 0}
+/* 낭독 단계 */
+h3.step{display:flex;align-items:center;gap:8px}
+h3.step span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font-size:15px}
+.card.pick{border:2px solid var(--sun);box-shadow:0 3px 0 #f0c869}
+.chips.scopes .chip{font-size:16px;padding:10px 16px;border-width:2px}
+.chips.scopes .chip.sel{background:var(--red);border-color:var(--red)}
 /* 저장한 이름 */
 .accs{display:flex;flex-direction:column;gap:8px}
 .acc{display:flex;gap:6px}
@@ -995,13 +1001,14 @@ function renderReadPane() {
   pane.innerHTML =
     '<section class="card"><div class="today ' + (n ? 'done' : '') + '"><div class="tlabel">' + fmtDate(today) + '</div>' +
     '<p>' + (n ? '오늘 낭독 완료! 스탬프 ★ (' + n + '번 올림)' : '말씀을 소리 내어 읽고 녹음해서 올려요.') + '</p></div></section>' +
+    '<section class="card pick" id="scopepick"><p class="muted">범위를 불러오는 중…</p></section>' +
     '<section class="card" id="recbox"></section>' +
-    '<section class="card"><div id="scopebox"><p class="muted">본문을 불러오는 중…</p></div></section>' +
+    '<section class="card"><div id="scopebox"></div></section>' +
     '<section class="card">' + stampCard('read') + '</section>' + boardCard();
   renderRecorder();
   if (!S.board && !S.boardLoading) refreshBoard();
   loadBank(u.book).then(function (bank) { S.readBank = bank; renderScript(); })
-    .catch(function (e) { var box = document.getElementById('scopebox'); if (box) box.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; });
+    .catch(function (e) { var box = document.getElementById('scopepick'); if (box) box.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; });
 }
 
 /* 확실히 아는 말씀 표시 (이 기기, 이름·핸드북별) */
@@ -1011,6 +1018,7 @@ function setKnown(id, on) { var k = known(); if (on) k[id] = 1; else delete k[id
 
 function renderScript() {
   var bank = S.readBank, box = document.getElementById('scopebox');
+  if (!box) return;
   if (!bank || !box || bank.book.slug !== S.user.book) return;
   var units = readingUnits(bank), K = known();
   if (S.scope !== 'all' && !units.some(function (x) { return x.key === S.scope; })) S.scope = 'all';
@@ -1036,14 +1044,19 @@ function renderScript() {
   }).join('');
   if (!text) text = '<p class="alldone">이 범위의 말씀을 모두 알아요! 🎉<br><small>‘전체 보기’로 다시 볼 수 있어요.</small></p>';
   var cnt = (S.onlyUnknown ? unknown : total);
-  box.innerHTML = '<h3>읽을 범위</h3><div class="chips">' + chips + '</div>' +
+  var pickBox = document.getElementById('scopepick');
+  if (pickBox) {
+    pickBox.innerHTML = '<h3 class="step"><span>1</span>읽을 범위 고르기</h3><div class="chips scopes">' + chips + '</div>' +
+      '<p class="muted">지금 고른 범위: <b>' + esc(scopeLabel()) + '</b> · 말씀 ' + (S.onlyUnknown ? unknown : total) + '개</p>';
+    pickBox.querySelectorAll('[data-scope]').forEach(function (c) {
+      c.onclick = function () { if (R && R.state === 'recording') return; S.scope = c.dataset.scope; renderScript(); refreshRecLabel(); };
+    });
+  }
+  box.innerHTML = '<h3 class="step"><span>3</span>읽을 말씀</h3>' +
     '<div class="filter"><button class="chip ' + (!S.onlyUnknown ? 'sel' : '') + '" data-only="0">전체 보기 ' + total + '</button>' +
     '<button class="chip ' + (S.onlyUnknown ? 'sel' : '') + '" data-only="1">모르는 것만 ' + unknown + '</button></div>' +
     '<p class="muted">확실히 아는 말씀은 <b>알아요</b>를 눌러 두세요. ‘모르는 것만’을 고르면 나머지만 보여요.' +
     (bank.book.kind === 'tnt' ? ' 대질문과 답도 함께 읽어요.' : '') + '</p><div class="script">' + text + '</div>';
-  box.querySelectorAll('[data-scope]').forEach(function (c) {
-    c.onclick = function () { if (R && R.state === 'recording') return; S.scope = c.dataset.scope; renderScript(); refreshRecLabel(); };
-  });
   box.querySelectorAll('[data-only]').forEach(function (c) {
     c.onclick = function () { if (R && R.state === 'recording') return; S.onlyUnknown = c.dataset.only === '1'; renderScript(); refreshRecLabel(); };
   });
@@ -1083,7 +1096,7 @@ function extOf(mime, fname) {
 function renderRecorder(msg) {
   var box = document.getElementById('recbox'); if (!box) return;
   R = R || { state: 'idle' };
-  var h = '<h3>녹음하기 <small id="recscope">범위: ' + esc(scopeLabel()) + '</small></h3>';
+  var h = '<h3 class="step"><span>2</span>녹음하기 <small id="recscope">범위: ' + esc(scopeLabel()) + '</small></h3>';
   if (R.state === 'idle') {
     h += '<div class="rec"><button class="recbtn" id="recstart" aria-label="녹음 시작"><i></i></button><p>버튼을 누르면 녹음이 시작돼요</p></div>' +
       '<label class="filebtn">📁 휴대폰에 녹음한 파일 올리기<input type="file" id="recfile" accept="audio/*,.m4a,.mp3,.wav,.aac,.webm"></label>';
