@@ -17,7 +17,7 @@
 html,body{margin:0;background:var(--paper);color:var(--ink);font-family:'Nanum Gothic',system-ui,sans-serif;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;cursor:pointer}
 button:disabled{cursor:default}
-[data-tab]:disabled, [data-scope]:disabled, [data-level]:disabled, [data-only]:disabled, [data-known]:disabled, #chbook:disabled, #logout:disabled{opacity:.55}
+[data-tab]:disabled, [data-scope]:disabled, [data-level]:disabled, [data-only]:disabled, [data-known]:disabled, #logout:disabled{opacity:.55}
 #app{max-width:560px;margin:0 auto;padding:0 14px 40px}
 .top{display:flex;align-items:flex-end;justify-content:space-between;padding:16px 2px 10px}
 .brand{font-family:Jua,sans-serif;font-size:21px;line-height:1.25;letter-spacing:-.2px}
@@ -891,8 +891,8 @@ function showAuth(mode, msg, values) {
     '<form id="af">' +
     '<label>이름<input name="nick" maxlength="10" autocomplete="off" placeholder="홍길동" required></label>' +
     '<label>비밀번호 (숫자 4자리)<input name="pin" type="password" inputmode="numeric" pattern="\\d{4}" maxlength="4" autocomplete="off" placeholder="••••" required></label>' +
-    (mode === 'signup' ? '<label>내 핸드북<select name="book" required><option value="">골라 주세요</option>' + bookOpts + '</select></label>' +
-      '<p class="hint">이름으로 로그인해요. 문제를 풀거나 낭독을 올리면 \'함께 말씀 공부하고 있어요\' 명단에 이름이 올라가요. 같은 이름의 친구가 있으면 홍길동2처럼 적어 주세요.</p>' : '') +
+    (mode === 'signup' ? '<label>출전 핸드북<select name="book" required><option value="">골라 주세요</option>' + bookOpts + '</select></label>' +
+      '<p class="hint">이름으로 로그인해요. 문제를 풀거나 낭독을 올리면 \'함께 말씀 공부하고 있어요\' 명단에 이름이 올라가요. 출전 핸드북은 가입 후 바꿀 수 없어요. 같은 이름의 친구가 있으면 홍길동2처럼 적어 주세요.</p>' : '') +
     (msg ? '<p class="err">' + esc(msg) + '</p>' : '') +
     '<button class="btn big" type="submit">' + (mode === 'signup' ? '가입하고 시작하기' : '들어가기') + '</button>' +
     '</form></section>' +
@@ -963,11 +963,10 @@ function showHome() {
   var nav = '<nav class="seg"><button class="' + (S.tab === 'quiz' ? 'on' : '') + '" data-tab="quiz">🧩 매일 퀴즈</button>' +
     '<button class="' + (S.tab === 'read' ? 'on' : '') + '" data-tab="read">🎙️ 매일 낭독</button></nav>';
   var hello = '<section class="hello"><div><b>' + esc(u.nick) + '</b>님, 반가워요!</div>' +
-    '<div class="me"><span>' + esc(bookOf(u.book).name) + '</span> <button class="link" id="chbook">바꾸기</button> · <button class="link" id="logout">다른 이름</button></div></section>';
+    '<div class="me"><span>' + esc(bookOf(u.book).name) + '</span> <button class="link" id="logout">다른 이름</button></div></section>';
   frame(hello + nav + '<div id="pane"></div>');
   $app.querySelectorAll('[data-tab]').forEach(function (x) { x.onclick = function () { if (recLocked()) return; S.tab = x.dataset.tab; showHome(); }; });
   document.getElementById('logout').onclick = function () { if (recLocked()) return; resetRec(); forget('awq-user'); S.user = null; S.status = null; S.board = null; showAuth(accounts().length ? 'login' : 'signup'); };
-  document.getElementById('chbook').onclick = changeBook;
   renderPane();
   if (!S.status && online() && !S.statusLoading) refreshStatus();
 }
@@ -979,18 +978,6 @@ function refreshStatus() {
   api(authBody({ action: 'status' })).then(function (j) { if (S.user === user) { S.status = j; mergeStatus(j); } })
     .catch(function () {})
     .then(function () { S.statusLoading = false; if (!(R && R.state !== 'idle')) renderPane(); });
-}
-
-function changeBook() {
-  if (recLocked()) return; resetRec();
-  var u = S.user;
-  var list = BOOKS.map(function (b, i) { return (i + 1) + '. ' + b.name; }).join('\n');
-  var a = prompt('핸드북 번호를 적어 주세요.\n' + list);
-  var b = BOOKS[parseInt(a, 10) - 1];
-  if (!b) return;
-  var apply = function () { u.book = b.slug; store('awq-user', u); remember(u); S.scope = 'all'; showHome(); };
-  if (!online()) return apply();
-  api(authBody({ action: 'setBook', book: b.slug })).then(apply).catch(function (e) { alert(e.message); });
 }
 
 /* ----- 퀴즈 칸 ----- */
@@ -1056,7 +1043,7 @@ function refreshBoard() {
 var R = null; // 녹음 상태
 function recLocked() { return !!(R && ['starting','recording','ready','uploading'].indexOf(R.state) >= 0); }
 function syncRecLock() {
-  $app.querySelectorAll('[data-tab], #chbook, #logout, [data-only], [data-level], [data-scope], [data-known]').forEach(function(el) { el.disabled = recLocked(); });
+  $app.querySelectorAll('[data-tab], #logout, [data-only], [data-level], [data-scope], [data-known]').forEach(function(el) { el.disabled = recLocked(); });
 }
 function renderReadPane() {
   var pane = document.getElementById('pane'); if (!pane) return;
