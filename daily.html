@@ -269,6 +269,7 @@ audio{width:100%;margin:6px 0}
 .seg2 button.on em{color:#fff;opacity:.85}
 .psum b{color:var(--ink)}
 .dday{background:var(--sky)}
+.app-credit{text-align:center;font-size:12px;line-height:1.65;color:#81786c;padding:18px 10px 24px}
 </style>
 </head>
 <body>
@@ -863,7 +864,8 @@ function frame(inner, opts) {
   $app.innerHTML =
     '<header class="top"><div class="brand"><div class="eyebrow">SYDC</div><span class="logo">✦</span> 성경퀴즈대회 준비</div>' +
     (badge ? '<div class="dday" title="1월 16일 대회까지">' + badge + '</div>' : '') + '</header>' +
-    '<main class="' + (opts.cls || '') + '">' + inner + '</main>';
+    '<main class="' + (opts.cls || '') + '">' + inner + '</main>' +
+    '<footer class="app-credit">서울영동교회 어와나<br>Developed by skjang</footer>';
 }
 
 /* ---------- 이 기기에 저장한 이름들 ---------- */
