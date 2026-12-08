@@ -1064,7 +1064,7 @@ function renderScript() {
   if (S.scope !== 'all' && !units.some(function (x) { return x.key === S.scope; })) S.scope = 'all';
   var chips = '<button class="chip ' + (S.scope === 'all' ? 'sel' : '') + '" data-scope="all">핸드북 전체</button>' +
     units.map(function (x) {
-      return '<button class="chip ' + (S.scope === x.key ? 'sel' : '') + '" data-scope="' + esc(x.key) + '">' + esc(bank.book.kind === 'tnt' ? '대단원 ' + x.key : x.key) + '</button>';
+      return '<button class="chip ' + (S.scope === x.key ? 'sel' : '') + '" data-scope="' + esc(x.key) + '">' + esc(bank.book.kind === 'tnt' ? 'Q' + x.key : x.key) + '</button>';
     }).join('');
   var shown = S.scope === 'all' ? units : units.filter(function (x) { return x.key === S.scope; });
   var total = 0, unknown = 0;
@@ -1130,7 +1130,7 @@ function renderScript() {
 function refreshRecLabel() { var el = document.getElementById('recscope'); if (el) el.textContent = '범위: ' + scopeLabel(); }
 
 function scopeLabel() {
-  var s = S.scope === 'all' ? '전체' : (bookOf(S.user.book).kind === 'tnt' ? '대단원 ' + S.scope : S.scope);
+  var s = S.scope === 'all' ? '전체' : (bookOf(S.user.book).kind === 'tnt' ? 'Q' + S.scope : S.scope);
   if (S.onlyUnknown) s += ' (모르는 것만)';
   if (S.level) s += ' · ' + LEVELS[S.level];
   return s;
