@@ -182,10 +182,17 @@ h3 small{font-family:'Nanum Gothic'}
 .bigstamp{width:84px;height:84px;margin:6px auto;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:44px;transform:rotate(-10deg);box-shadow:inset 0 0 0 5px #f08a74;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:scale(2.2) rotate(-30deg);opacity:0}to{transform:scale(1) rotate(-10deg);opacity:1}}
 /* 낭독 */
-.script{max-height:46vh;overflow:auto;background:var(--paper);border-radius:14px;padding:4px 14px;margin-top:8px}
+.script{background:var(--paper);border-radius:14px;padding:4px 14px;margin-top:8px}
 .unit h4{font-size:15px;margin:14px 0 6px;color:var(--red);word-break:keep-all}
 .unit .ans{font-weight:800;margin:10px 0 4px;font-size:15px;word-break:keep-all}
-.unit .rv{margin:0 0 8px;line-height:1.75;font-size:16px;word-break:keep-all}
+.unit .rv{display:flex;gap:8px;align-items:flex-start;margin:0 0 8px}
+.unit .rv p{flex:1;margin:0;line-height:1.75;font-size:16px;word-break:keep-all}
+.unit .rv.known p{color:#b5aa95}
+.kbtn{flex:none;margin-top:3px;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:800;color:var(--ink2)}
+.kbtn.on{background:var(--green);border-color:var(--green);color:#fff}
+.filter{display:flex;gap:8px;margin:10px 0 6px}
+.alldone{text-align:center;font-family:Jua;font-size:20px;color:var(--green);padding:16px 0}
+.alldone small{font-family:'Nanum Gothic';font-size:13px;color:var(--ink2)}
 .unit .rv cite{font-style:normal;font-weight:800;color:var(--sky);font-size:13px;margin-right:4px}
 .rec{text-align:center;padding:6px 0}
 .recbtn{width:92px;height:92px;border-radius:50%;border:6px solid var(--red2);background:#fff;display:grid;place-items:center;margin:0 auto}
@@ -987,44 +994,72 @@ function renderReadPane() {
   var n = st.read[today] || 0;
   pane.innerHTML =
     '<section class="card"><div class="today ' + (n ? 'done' : '') + '"><div class="tlabel">' + fmtDate(today) + '</div>' +
-    '<p>' + (n ? '오늘 낭독 완료! 스탬프 ★ (' + n + '번 올림)' : '말씀을 소리 내어 읽고 녹음해서 올려요.') + '</p></div>' +
-    '<div id="scopebox"><p class="muted">본문을 불러오는 중…</p></div></section>' +
+    '<p>' + (n ? '오늘 낭독 완료! 스탬프 ★ (' + n + '번 올림)' : '말씀을 소리 내어 읽고 녹음해서 올려요.') + '</p></div></section>' +
     '<section class="card" id="recbox"></section>' +
+    '<section class="card"><div id="scopebox"><p class="muted">본문을 불러오는 중…</p></div></section>' +
     '<section class="card">' + stampCard('read') + '</section>' + boardCard();
   renderRecorder();
   if (!S.board && !S.boardLoading) refreshBoard();
-  loadBank(u.book).then(function (bank) {
-    var units = readingUnits(bank);
-    if (S.scope !== 'all' && !units.some(function (x) { return x.key === S.scope; })) S.scope = 'all';
-    var chips = '<button class="chip ' + (S.scope === 'all' ? 'sel' : '') + '" data-scope="all">핸드북 전체</button>' +
-      units.map(function (x) {
-        return '<button class="chip ' + (S.scope === x.key ? 'sel' : '') + '" data-scope="' + esc(x.key) + '">' + esc(bank.book.kind === 'tnt' ? '대단원 ' + x.key : x.key) + '</button>';
-      }).join('');
-    var shown = S.scope === 'all' ? units : units.filter(function (x) { return x.key === S.scope; });
-    var count = 0;
-    var text = shown.map(function (x) {
-      return '<div class="unit"><h4>' + esc(x.title) + '</h4>' + x.groups.map(function (g) {
-        return (g.head ? '<p class="ans">' + esc(g.head) + '</p>' : '') + g.verses.map(function (v) {
-          count++;
-          return '<p class="rv"><cite>' + esc(v.ref) + '</cite> ' + esc(v.text) + '</p>';
-        }).join('');
-      }).join('') + '</div>';
-    }).join('');
-    var box = document.getElementById('scopebox'); if (!box) return;
-    box.innerHTML = '<h3>오늘 읽을 범위</h3><div class="chips">' + chips + '</div>' +
-      '<p class="muted">말씀 ' + count + '개' + (bank.book.kind === 'tnt' ? ' · 대질문과 답도 함께 읽어요' : '') + '</p><div class="script">' + text + '</div>';
-    box.querySelectorAll('[data-scope]').forEach(function (c) {
-      c.onclick = function () {
-        if (R && R.state === 'recording') return;
-        S.scope = c.dataset.scope; renderReadPane();
-      };
-    });
-  }).catch(function (e) { var box = document.getElementById('scopebox'); if (box) box.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; });
+  loadBank(u.book).then(function (bank) { S.readBank = bank; renderScript(); })
+    .catch(function (e) { var box = document.getElementById('scopebox'); if (box) box.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; });
 }
 
+/* 확실히 아는 말씀 표시 (이 기기, 이름·핸드북별) */
+function knownKey() { return 'awq-known:' + S.user.nick + ':' + S.user.book; }
+function known() { return store(knownKey()) || {}; }
+function setKnown(id, on) { var k = known(); if (on) k[id] = 1; else delete k[id]; store(knownKey(), k); }
+
+function renderScript() {
+  var bank = S.readBank, box = document.getElementById('scopebox');
+  if (!bank || !box || bank.book.slug !== S.user.book) return;
+  var units = readingUnits(bank), K = known();
+  if (S.scope !== 'all' && !units.some(function (x) { return x.key === S.scope; })) S.scope = 'all';
+  var chips = '<button class="chip ' + (S.scope === 'all' ? 'sel' : '') + '" data-scope="all">핸드북 전체</button>' +
+    units.map(function (x) {
+      return '<button class="chip ' + (S.scope === x.key ? 'sel' : '') + '" data-scope="' + esc(x.key) + '">' + esc(bank.book.kind === 'tnt' ? '대단원 ' + x.key : x.key) + '</button>';
+    }).join('');
+  var shown = S.scope === 'all' ? units : units.filter(function (x) { return x.key === S.scope; });
+  var total = 0, unknown = 0;
+  var text = shown.map(function (x) {
+    var groups = x.groups.map(function (g) {
+      var vs = g.verses.filter(function (v) { total++; if (!K[v.id]) unknown++; return !S.onlyUnknown || !K[v.id]; });
+      if (!vs.length) return '';
+      /* 질문·답은 남은 말씀이 있으면 항상 맨 위에 */
+      return (g.head ? '<p class="ans">' + esc(g.head) + '</p>' : '') + vs.map(function (v) {
+        var on = !!K[v.id];
+        return '<div class="rv ' + (on ? 'known' : '') + '"><p><cite>' + esc(v.ref) + '</cite> ' + esc(v.text) + '</p>' +
+          '<button class="kbtn ' + (on ? 'on' : '') + '" data-known="' + esc(v.id) + '">' + (on ? '✓ 알아요' : '알아요') + '</button></div>';
+      }).join('');
+    }).join('');
+    if (!groups) return '';
+    return '<div class="unit"><h4>' + esc(x.title) + '</h4>' + groups + '</div>';
+  }).join('');
+  if (!text) text = '<p class="alldone">이 범위의 말씀을 모두 알아요! 🎉<br><small>‘전체 보기’로 다시 볼 수 있어요.</small></p>';
+  var cnt = (S.onlyUnknown ? unknown : total);
+  box.innerHTML = '<h3>읽을 범위</h3><div class="chips">' + chips + '</div>' +
+    '<div class="filter"><button class="chip ' + (!S.onlyUnknown ? 'sel' : '') + '" data-only="0">전체 보기 ' + total + '</button>' +
+    '<button class="chip ' + (S.onlyUnknown ? 'sel' : '') + '" data-only="1">모르는 것만 ' + unknown + '</button></div>' +
+    '<p class="muted">확실히 아는 말씀은 <b>알아요</b>를 눌러 두세요. ‘모르는 것만’을 고르면 나머지만 보여요.' +
+    (bank.book.kind === 'tnt' ? ' 대질문과 답도 함께 읽어요.' : '') + '</p><div class="script">' + text + '</div>';
+  box.querySelectorAll('[data-scope]').forEach(function (c) {
+    c.onclick = function () { if (R && R.state === 'recording') return; S.scope = c.dataset.scope; renderScript(); refreshRecLabel(); };
+  });
+  box.querySelectorAll('[data-only]').forEach(function (c) {
+    c.onclick = function () { if (R && R.state === 'recording') return; S.onlyUnknown = c.dataset.only === '1'; renderScript(); refreshRecLabel(); };
+  });
+  box.querySelectorAll('[data-known]').forEach(function (b) {
+    b.onclick = function () {
+      var sc = document.querySelector('.script'), top = sc ? sc.scrollTop : 0;
+      setKnown(b.dataset.known, !known()[b.dataset.known]); renderScript(); refreshRecLabel();
+      var sc2 = document.querySelector('.script'); if (sc2) sc2.scrollTop = top;
+    };
+  });
+}
+function refreshRecLabel() { var el = document.getElementById('recscope'); if (el) el.textContent = '범위: ' + scopeLabel(); }
+
 function scopeLabel() {
-  if (S.scope === 'all') return '전체';
-  return bookOf(S.user.book).kind === 'tnt' ? '대단원 ' + S.scope : S.scope;
+  var s = S.scope === 'all' ? '전체' : (bookOf(S.user.book).kind === 'tnt' ? '대단원 ' + S.scope : S.scope);
+  return S.onlyUnknown ? s + ' (모르는 것만)' : s;
 }
 
 function pickMime() {
@@ -1048,7 +1083,7 @@ function extOf(mime, fname) {
 function renderRecorder(msg) {
   var box = document.getElementById('recbox'); if (!box) return;
   R = R || { state: 'idle' };
-  var h = '<h3>녹음하기 <small>범위: ' + esc(scopeLabel()) + '</small></h3>';
+  var h = '<h3>녹음하기 <small id="recscope">범위: ' + esc(scopeLabel()) + '</small></h3>';
   if (R.state === 'idle') {
     h += '<div class="rec"><button class="recbtn" id="recstart" aria-label="녹음 시작"><i></i></button><p>버튼을 누르면 녹음이 시작돼요</p></div>' +
       '<label class="filebtn">📁 휴대폰에 녹음한 파일 올리기<input type="file" id="recfile" accept="audio/*,.m4a,.mp3,.wav,.aac,.webm"></label>';
