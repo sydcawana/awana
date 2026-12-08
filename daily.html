@@ -221,14 +221,19 @@ h3 small{font-family:'Nanum Gothic'}
 .bigstamp{width:84px;height:84px;margin:6px auto;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:44px;transform:rotate(-10deg);box-shadow:inset 0 0 0 5px #f08a74;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:scale(2.2) rotate(-30deg);opacity:0}to{transform:scale(1) rotate(-10deg);opacity:1}}
 /* 낭독 */
-.script{background:var(--paper);border-radius:14px;padding:4px 14px;margin-top:8px}
-.unit h4{font-size:15px;margin:14px 0 6px;color:var(--red);word-break:keep-all}
-.unit .ans{font-weight:800;margin:10px 0 4px;font-size:15px;word-break:keep-all}
-.unit .rv{display:flex;gap:8px;align-items:flex-start;margin:0 0 8px}
-.unit .rv p{flex:1;margin:0;line-height:1.75;font-size:16px;word-break:keep-all}
-.unit .rv.known p{color:#b5aa95}
-.kbtn{flex:none;margin-top:3px;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:800;color:var(--ink2)}
-.kbtn.on{background:var(--green);border-color:var(--green);color:#fff}
+.script{margin-top:16px}
+.unit{margin-bottom:24px}
+.unit h4{font-size:17px;line-height:1.55;margin:18px 0 12px;color:var(--red);word-break:keep-all}
+.unit .readgroup{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+.unit .ans{font-weight:400;margin:0 0 12px;font-size:15px;line-height:1.65;word-break:keep-all}
+.unit .anslabel{display:block;font-size:12px;font-weight:700;color:var(--soil);margin-bottom:5px}
+.unit .rv{margin:0}
+.unit .rv + .rv,.unit .ans + .rv{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.unit .rvhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.unit .rv p{margin:0;line-height:1.75;font-size:16px;word-break:keep-all}
+.unit .rv.known p{color:#69736e}
+.kbtn{flex:none;border:1px solid #ded9cf;background:#fff;border-radius:999px;padding:6px 12px;min-height:32px;font-size:12px;font-weight:400;color:#667085}
+.kbtn.on{background:#e7f3e9;border-color:#c8dfcc;color:#487c54}
 .filter{display:flex;gap:8px;margin:10px 0 6px}
 .alldone{text-align:center;font-family:Jua;font-size:20px;color:var(--green);padding:16px 0}
 .alldone small{font-family:'Nanum Gothic';font-size:13px;color:var(--ink2)}
@@ -1106,8 +1111,9 @@ function renderScript() {
       if (!vs.length) return '';
       /* 질문·답은 남은 말씀이 있으면 항상 맨 위에 */
       var L = S.level || 0, day = kstToday();
-      var head = g.head ? (L >= 3 && g.a ? '<p class="ans">답 ' + esc(g.an) + '. ' + blankSpan(g.a) + '</p>' : '<p class="ans">' + esc(g.head) + '</p>') : '';
-      return head + vs.map(function (v) {
+      var head = g.head ? '<p class="ans"><span class="anslabel">답 ' + esc(g.an) + '</span>' +
+        (L >= 3 && g.a ? blankSpan(g.a) : esc(g.a)) + '</p>' : '';
+      return '<div class="readgroup">' + head + vs.map(function (v) {
         var on = !!K[v.id];
         var body = esc(v.text), cite = esc(v.ref);
         if (L) {
@@ -1115,9 +1121,9 @@ function renderScript() {
           body = v.tokens.map(function (t, i) { return plan.words[i] ? blankSpan(t) : esc(t); }).join(' ');
           if (plan.ref) cite = blankSpan(v.ref);
         }
-        return '<div class="rv ' + (on ? 'known' : '') + '"><p><cite>' + cite + '</cite> ' + body + '</p>' +
-          '<button class="kbtn ' + (on ? 'on' : '') + '" data-known="' + esc(v.id) + '">' + (on ? '✓ 알아요' : '알아요') + '</button></div>';
-      }).join('');
+        return '<div class="rv ' + (on ? 'known' : '') + '"><div class="rvhead"><cite>' + cite + '</cite>' +
+          '<button class="kbtn ' + (on ? 'on' : '') + '" data-known="' + esc(v.id) + '">' + (on ? '✓ 알아요' : '알아요') + '</button></div><p>' + body + '</p></div>';
+      }).join('') + '</div>';
     }).join('');
     if (!groups) return '';
     return '<div class="unit"><h4>' + esc(x.title) + '</h4>' + groups + '</div>';
