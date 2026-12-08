@@ -135,6 +135,25 @@ h3.step span{display:grid;place-items:center;width:26px;height:26px;border-radiu
 .card.pick{border:2px solid var(--sun);box-shadow:0 3px 0 #f0c869}
 .chips.scopes .chip{font-size:16px;padding:10px 16px;border-width:2px}
 .chips.scopes .chip.sel{background:var(--red);border-color:var(--red)}
+/* 괄호 단계 · 빈칸 */
+.chips.levels{margin-top:10px}
+.chips.levels .chip{font-size:14px}
+.chips.levels .chip.sel{background:var(--sky);border-color:var(--sky)}
+.bl{color:transparent;background:repeating-linear-gradient(transparent 0 78%,var(--sky) 78% 88%,transparent 88%);border-radius:4px;cursor:pointer;padding:0 2px;-webkit-user-select:none;user-select:none}
+cite .bl{background:repeating-linear-gradient(transparent 0 70%,var(--red) 70% 85%,transparent 85%)}
+.bl.show{color:var(--sky);background:var(--sky2)}
+cite .bl.show{color:var(--red);background:var(--red2)}
+#recbar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;gap:10px;justify-content:center;padding:10px 14px calc(10px);padding-top:max(10px,env(safe-area-inset-top));background:var(--red);color:#fff;font-family:Jua;font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#recbar .dot{width:12px;height:12px;border-radius:50%;background:#fff;animation:blink 1s infinite}
+#recbar button{margin-left:4px;border:0;background:#fff;color:var(--red);border-radius:10px;padding:7px 14px;font-family:Jua;font-size:17px}
+@keyframes blink{50%{opacity:.2}}
+#recbar.paused{background:var(--ink2)}
+#recbar.paused .dot{animation:none;opacity:.5}
+#recbar button + button{margin-left:0}
+.recbtn.paused{animation:none}
+.rec .btn.ghost{margin-top:6px}
+.chips.only{margin-top:10px}
+.chips.only .chip.sel{background:var(--green);border-color:var(--green)}
 /* 저장한 이름 */
 .accs{display:flex;flex-direction:column;gap:8px}
 .acc{display:flex;gap:6px}
@@ -722,7 +741,7 @@ function readingUnits(bank) {
     }
     var gk = bank.book.kind === 'tnt' ? v.an : '';
     var g = u._g[gk];
-    if (!g) { g = u._g[gk] = { head: bank.book.kind === 'tnt' ? '답 ' + v.an + '. ' + v.a : '', verses: [] }; u.groups.push(g); }
+    if (!g) { g = u._g[gk] = { head: bank.book.kind === 'tnt' ? '답 ' + v.an + '. ' + v.a : '', an: v.an, a: v.a, verses: [] }; u.groups.push(g); }
     g.verses.push(v);
   });
   return units;
@@ -1016,6 +1035,27 @@ function knownKey() { return 'awq-known:' + S.user.nick + ':' + S.user.book; }
 function known() { return store(knownKey()) || {}; }
 function setKnown(id, on) { var k = known(); if (on) k[id] = 1; else delete k[id]; store(knownKey(), k); }
 
+/* 괄호 단계: 0 읽기, 1 핵심단어, 2 1/3, 3 절반, 4 첫 낱말만. 빈칸 위치는 날짜마다 바뀜 */
+var LEVELS = ['읽기', '1단계', '2단계', '3단계', '4단계'];
+function blankPlan(v, level, date) {
+  var r = rng(hashStr(date + '|' + v.id + '|' + level));
+  var n = v.tokens.length, set = {};
+  if (level === 4) { for (var i = 1; i < n; i++) set[i] = 1; }
+  else {
+    v.tokens.forEach(function (t, i) { if (v.keys.some(function (k) { return k && t.indexOf(k) >= 0; })) set[i] = 1; });
+    if (!Object.keys(set).length) {
+      var cand = v.tokens.map(function (t, i) { return i; }).filter(function (i) { return v.tokens[i].length >= 2; });
+      if (cand.length) set[pick(cand, r)] = 1;
+    }
+    var want = level === 2 ? Math.round(n / 3) : level === 3 ? Math.round(n / 2) : 0;
+    var rest = shuffle(v.tokens.map(function (t, i) { return i; }).filter(function (i) { return !set[i]; }), r);
+    while (Object.keys(set).length < want && rest.length) set[rest.shift()] = 1;
+  }
+  var refOdds = [0, 0, 0.25, 0.5, 0.5][level];
+  return { words: set, ref: r() < refOdds };
+}
+function blankSpan(text) { return '<span class="bl" tabindex="0">' + esc(text) + '</span>'; }
+
 function renderScript() {
   var bank = S.readBank, box = document.getElementById('scopebox');
   if (!box) return;
@@ -1033,9 +1073,17 @@ function renderScript() {
       var vs = g.verses.filter(function (v) { total++; if (!K[v.id]) unknown++; return !S.onlyUnknown || !K[v.id]; });
       if (!vs.length) return '';
       /* 질문·답은 남은 말씀이 있으면 항상 맨 위에 */
-      return (g.head ? '<p class="ans">' + esc(g.head) + '</p>' : '') + vs.map(function (v) {
+      var L = S.level || 0, day = kstToday();
+      var head = g.head ? (L >= 3 && g.a ? '<p class="ans">답 ' + esc(g.an) + '. ' + blankSpan(g.a) + '</p>' : '<p class="ans">' + esc(g.head) + '</p>') : '';
+      return head + vs.map(function (v) {
         var on = !!K[v.id];
-        return '<div class="rv ' + (on ? 'known' : '') + '"><p><cite>' + esc(v.ref) + '</cite> ' + esc(v.text) + '</p>' +
+        var body = esc(v.text), cite = esc(v.ref);
+        if (L) {
+          var plan = blankPlan(v, L, day);
+          body = v.tokens.map(function (t, i) { return plan.words[i] ? blankSpan(t) : esc(t); }).join(' ');
+          if (plan.ref) cite = blankSpan(v.ref);
+        }
+        return '<div class="rv ' + (on ? 'known' : '') + '"><p><cite>' + cite + '</cite> ' + body + '</p>' +
           '<button class="kbtn ' + (on ? 'on' : '') + '" data-known="' + esc(v.id) + '">' + (on ? '✓ 알아요' : '알아요') + '</button></div>';
       }).join('');
     }).join('');
@@ -1047,16 +1095,27 @@ function renderScript() {
   var pickBox = document.getElementById('scopepick');
   if (pickBox) {
     pickBox.innerHTML = '<h3 class="step"><span>1</span>읽을 범위 고르기</h3><div class="chips scopes">' + chips + '</div>' +
+      '<div class="chips only"><button class="chip ' + (!S.onlyUnknown ? 'sel' : '') + '" data-only="0">전부 ' + total + '</button>' +
+      '<button class="chip ' + (S.onlyUnknown ? 'sel' : '') + '" data-only="1">모르는 것만 ' + unknown + '</button></div>' +
+      '<div class="chips levels">' + LEVELS.map(function (l, i) { return '<button class="chip ' + ((S.level || 0) === i ? 'sel' : '') + '" data-level="' + i + '">' + l + '</button>'; }).join('') + '</div>' +
+      ((S.level || 0) ? '<p class="hint">빈칸(출처 포함)을 누르면 살짝 보여요. 다시 누르면 가려져요.</p>' : '') +
       '<p class="muted">지금 고른 범위: <b>' + esc(scopeLabel()) + '</b> · 말씀 ' + (S.onlyUnknown ? unknown : total) + '개</p>';
+    pickBox.querySelectorAll('[data-only]').forEach(function (c) {
+      c.onclick = function () { if (R && R.state === 'recording') return; S.onlyUnknown = c.dataset.only === '1'; renderScript(); refreshRecLabel(); };
+    });
+    pickBox.querySelectorAll('[data-level]').forEach(function (c) {
+      c.onclick = function () { if (R && R.state === 'recording') return; S.level = +c.dataset.level; renderScript(); refreshRecLabel(); };
+    });
     pickBox.querySelectorAll('[data-scope]').forEach(function (c) {
       c.onclick = function () { if (R && R.state === 'recording') return; S.scope = c.dataset.scope; renderScript(); refreshRecLabel(); };
     });
   }
   box.innerHTML = '<h3 class="step"><span>3</span>읽을 말씀</h3>' +
-    '<div class="filter"><button class="chip ' + (!S.onlyUnknown ? 'sel' : '') + '" data-only="0">전체 보기 ' + total + '</button>' +
+    '<div class="filter"><button class="chip ' + (!S.onlyUnknown ? 'sel' : '') + '" data-only="0">전부 ' + total + '</button>' +
     '<button class="chip ' + (S.onlyUnknown ? 'sel' : '') + '" data-only="1">모르는 것만 ' + unknown + '</button></div>' +
     '<p class="muted">확실히 아는 말씀은 <b>알아요</b>를 눌러 두세요. ‘모르는 것만’을 고르면 나머지만 보여요.' +
     (bank.book.kind === 'tnt' ? ' 대질문과 답도 함께 읽어요.' : '') + '</p><div class="script">' + text + '</div>';
+  box.querySelectorAll('.bl').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); b.classList.toggle('show'); }; });
   box.querySelectorAll('[data-only]').forEach(function (c) {
     c.onclick = function () { if (R && R.state === 'recording') return; S.onlyUnknown = c.dataset.only === '1'; renderScript(); refreshRecLabel(); };
   });
@@ -1072,7 +1131,9 @@ function refreshRecLabel() { var el = document.getElementById('recscope'); if (e
 
 function scopeLabel() {
   var s = S.scope === 'all' ? '전체' : (bookOf(S.user.book).kind === 'tnt' ? '대단원 ' + S.scope : S.scope);
-  return S.onlyUnknown ? s + ' (모르는 것만)' : s;
+  if (S.onlyUnknown) s += ' (모르는 것만)';
+  if (S.level) s += ' · ' + LEVELS[S.level];
+  return s;
 }
 
 function pickMime() {
@@ -1101,7 +1162,10 @@ function renderRecorder(msg) {
     h += '<div class="rec"><button class="recbtn" id="recstart" aria-label="녹음 시작"><i></i></button><p>버튼을 누르면 녹음이 시작돼요</p></div>' +
       '<label class="filebtn">📁 휴대폰에 녹음한 파일 올리기<input type="file" id="recfile" accept="audio/*,.m4a,.mp3,.wav,.aac,.webm"></label>';
   } else if (R.state === 'recording') {
-    h += '<div class="rec"><button class="recbtn on" id="recstop" aria-label="녹음 멈추기"><i></i></button><p class="rtime" id="rtime">0:00</p><p>다 읽었으면 버튼을 눌러 멈춰요</p></div>';
+    var paused = R.mr && R.mr.state === 'paused';
+    h += '<div class="rec"><button class="recbtn on' + (paused ? ' paused' : '') + '" id="recstop" aria-label="녹음 끝내기"><i></i></button><p class="rtime" id="rtime">' + fmtRec(recElapsed()) + '</p>' +
+      '<p>' + (paused ? '잠시 쉬는 중이에요. 이어서 하려면 <b>계속하기</b>' : '다 읽었으면 가운데 버튼을 눌러 끝내요') + '</p>' +
+      '<button class="btn ghost" id="recpause">' + (paused ? '▶ 계속하기' : '⏸ 잠시 쉬기') + '</button></div>';
   } else if (R.state === 'ready' || R.state === 'uploading') {
     h += '<p class="muted">' + esc(R.label) + '</p><audio controls src="' + R.url + '"></audio>' +
       '<div class="row"><button class="btn ghost" id="recagain"' + (R.state === 'uploading' ? ' disabled' : '') + '>다시 녹음</button>' +
@@ -1115,6 +1179,7 @@ function renderRecorder(msg) {
   var $ = function (id) { return document.getElementById(id); };
   if ($('recstart')) $('recstart').onclick = startRec;
   if ($('recstop')) $('recstop').onclick = function () { if (R.mr && R.mr.state !== 'inactive') R.mr.stop(); };
+  if ($('recpause')) $('recpause').onclick = togglePause;
   if ($('recfile')) $('recfile').onchange = function (e) {
     var f = e.target.files[0]; if (!f) return;
     if (f.size > 30 * 1024 * 1024) return renderRecorder('파일이 너무 커요 (30MB까지).');
@@ -1123,7 +1188,43 @@ function renderRecorder(msg) {
   if ($('recagain')) $('recagain').onclick = function () { resetRec(); renderRecorder(); };
   if ($('recsend')) $('recsend').onclick = sendRec;
 }
+/* 잠시 쉬기: 쉬는 시간은 녹음 시간에서 뺌 */
+function recElapsed() {
+  if (!R || !R.t0) return 0;
+  var now = R.pausedAt || Date.now();
+  return now - R.t0 - (R.pausedMs || 0);
+}
+function fmtRec(ms) { var s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+function togglePause() {
+  if (!R || !R.mr) return;
+  if (R.mr.state === 'recording' && R.mr.pause) { R.mr.pause(); R.pausedAt = Date.now(); }
+  else if (R.mr.state === 'paused') { R.pausedMs = (R.pausedMs || 0) + (Date.now() - R.pausedAt); R.pausedAt = 0; R.mr.resume(); }
+  renderRecorder(); updateRecBar();
+}
+function updateRecBar() {
+  var bar = document.getElementById('recbar'); if (!bar || !R || !R.mr) return;
+  var paused = R.mr.state === 'paused';
+  bar.classList.toggle('paused', paused);
+  bar.querySelector('b').textContent = paused ? '잠시 쉬는 중' : '녹음 중';
+  bar.querySelector('#recbarpause').textContent = paused ? '▶ 계속' : '⏸ 쉬기';
+}
+
+/* 녹음 중 화면 위에 고정되는 띠 */
+function showRecBar(on) {
+  var bar = document.getElementById('recbar');
+  if (!on) { if (bar) bar.remove(); return; }
+  if (bar) return;
+  bar = document.createElement('div'); bar.id = 'recbar';
+  bar.innerHTML = '<span class="dot"></span><b>녹음 중</b><span id="recbartime">0:00</span><button id="recbarpause">⏸ 쉬기</button><button id="recbarstop">■ 끝내기</button>';
+  document.body.appendChild(bar);
+  document.getElementById('recbarpause').onclick = togglePause;
+  document.getElementById('recbarstop').onclick = function () {
+    if (R && R.mr && R.mr.state !== 'inactive') R.mr.stop();
+    var rb = document.getElementById('recbox'); if (rb) rb.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+}
 function resetRec() {
+  showRecBar(false);
   if (R && R.url) URL.revokeObjectURL(R.url);
   if (R && R.stream) R.stream.getTracks().forEach(function (t) { t.stop(); });
   R = { state: 'idle' };
@@ -1141,16 +1242,21 @@ function startRec() {
     R = { state: 'recording', mr: mr, stream: stream, t0: Date.now() };
     mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
     mr.onstop = function () {
-      clearInterval(R.tick); stream.getTracks().forEach(function (t) { t.stop(); });
-      var sec = Math.round((Date.now() - R.t0) / 1000);
+      if (R.pausedAt) { R.pausedMs = (R.pausedMs || 0) + (Date.now() - R.pausedAt); R.pausedAt = 0; }
+      clearInterval(R.tick); showRecBar(false); stream.getTracks().forEach(function (t) { t.stop(); });
+      var sec = Math.round(recElapsed() / 1000);
       var type = mr.mimeType || mime || 'audio/webm';
       setReady(new Blob(chunks, { type: type }), type, '', '녹음 ' + Math.floor(sec / 60) + '분 ' + ('0' + sec % 60).slice(-2) + '초 · 들어 보고 제출해요', sec);
     };
     mr.start(1000);
     renderRecorder();
+    showRecBar(true);
+    var sb = document.getElementById('scopebox'); if (sb) sb.scrollIntoView({ behavior: 'smooth', block: 'start' });
     R.tick = setInterval(function () {
-      var s = Math.round((Date.now() - R.t0) / 1000), el = document.getElementById('rtime');
-      if (el) el.textContent = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2);
+      var s = Math.round(recElapsed() / 1000), el = document.getElementById('rtime');
+      var tx = fmtRec(recElapsed());
+      if (el) el.textContent = tx;
+      var bt = document.getElementById('recbartime'); if (bt) bt.textContent = tx;
       if (s >= 20 * 60 && mr.state !== 'inactive') mr.stop(); // 20분이면 자동으로 멈춤
     }, 500);
   }).catch(function () { renderRecorder('마이크를 쓸 수 없어요. 브라우저에서 마이크 권한을 허용해 주세요.'); });

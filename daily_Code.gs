@@ -226,7 +226,7 @@ function read_(p) {
   lock.waitLock(20000);
   try {
     var folder = childFolder_(readRoot_(), m.nick);
-    var sc = String(p.scope || '').replace(/\(모르는 것만\)/, '-모르는것만').replace(/[\\\/:*?"<>|()\s]/g, '').slice(0, 30);
+    var sc = String(p.scope || '').replace(/\(모르는 것만\)/, '-모르는것만').replace(/·/g, '_').replace(/[\\\/:*?"<>|()\s]/g, '').slice(0, 30);
     var base = m.nick + '_낭독_' + (sc ? sc + '_' : '') + today, name = base + '.' + ext, n = 2;
     while (folder.getFilesByName(name).hasNext()) name = base + '_' + (n++) + '.' + ext;
     var file = folder.createFile(Utilities.newBlob(bytes, p.mime || 'audio/' + ext, name));
