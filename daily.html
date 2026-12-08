@@ -129,6 +129,13 @@ blockquote cite{display:block;font-style:normal;font-size:13px;color:var(--ink2)
 .review li span{font-weight:800;width:16px}.review li.g span{color:var(--green)}.review li.r span{color:var(--red)}
 .review em{font-style:normal;color:var(--ink2);flex:none}
 .seed{font-size:11px;color:#b5aa95;margin:14px 0 0}
+/* 오늘 제출 명단 */
+ul.board{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+ul.board li{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;background:var(--paper)}
+ul.board li b{margin-right:auto;font-weight:800}
+ul.board li.mine{background:var(--sun2)}
+.tag{font-size:12px;font-weight:800;border-radius:999px;padding:3px 9px;background:#fff;color:var(--ink2)}
+.tag.q.full{background:var(--red);color:#fff}.tag.r{background:var(--green2);color:var(--green)}
 /* 퀴즈/낭독 탭 */
 .seg{display:flex;gap:8px;margin:12px 0 0}
 .seg button{flex:1;border:2px solid var(--ink);background:#fff;border-radius:14px;padding:11px;font-family:Jua;font-size:18px}
@@ -704,7 +711,7 @@ function isCorrect(q, resp) {
 var $app = document.getElementById('app');
 var files = {};
 var bankCache = {};
-var S = { user: null, rank: null, rankTab: 'daily', tab: 'quiz', status: null, scope: 'all' };
+var S = { user: null, board: null, tab: 'quiz', status: null, scope: 'all' };
 var STAMP_GOAL = 5;
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -754,7 +761,6 @@ function mergeStatus(j) {
   if (j.quiz) st.quiz = j.quiz;
   if (j.read) st.read = j.read;
   saveStatus(st);
-  if (j.name !== undefined && j.name !== S.user.name) { S.user.name = j.name; store('awq-user', S.user); }
 }
 function quizStamp(st, d) { return !!(st.quiz[d] && st.quiz[d].best >= 100); }
 function readStamp(st, d) { return !!st.read[d]; }
@@ -780,11 +786,10 @@ function showAuth(mode, msg) {
     '<div class="tabs"><button class="tab ' + (mode === 'signup' ? 'on' : '') + '" data-m="signup">처음이에요</button>' +
     '<button class="tab ' + (mode === 'login' ? 'on' : '') + '" data-m="login">가입했어요</button></div>' +
     '<form id="af">' +
-    (mode === 'signup' ? '<label>이름<input name="name" maxlength="20" autocomplete="off" placeholder="홍길동" required></label>' : '') +
-    '<label>별명<input name="nick" maxlength="10" autocomplete="off" placeholder="랭킹에 보일 이름" required></label>' +
+    '<label>이름<input name="nick" maxlength="10" autocomplete="off" placeholder="홍길동" required></label>' +
     '<label>비밀번호 (숫자 4자리)<input name="pin" inputmode="numeric" pattern="\\d{4}" maxlength="4" autocomplete="off" placeholder="••••" required></label>' +
     (mode === 'signup' ? '<label>내 핸드북<select name="book" required><option value="">골라 주세요</option>' + bookOpts + '</select></label>' +
-      '<p class="hint">랭킹에는 별명만 보여요. 이름은 선생님만 봐요 (낭독 녹음 폴더 이름).</p>' : '') +
+      '<p class="hint">이름으로 로그인해요. 문제를 풀거나 낭독을 올리면 \'오늘 제출!\' 명단에 이름이 올라가요. 같은 이름의 친구가 있으면 홍길동2처럼 적어 주세요.</p>' : '') +
     (msg ? '<p class="err">' + esc(msg) + '</p>' : '') +
     '<button class="btn big" type="submit">' + (mode === 'signup' ? '가입하고 시작하기' : '들어가기') + '</button>' +
     '</form></section>' +
@@ -794,13 +799,12 @@ function showAuth(mode, msg) {
   document.getElementById('af').onsubmit = function (e) {
     e.preventDefault();
     var f = e.target, nick = f.nick.value.trim(), pin = f.pin.value.trim(), book = f.book ? f.book.value : null;
-    var name = f.name ? f.name.value.trim() : undefined;
     if (!/^\d{4}$/.test(pin)) return showAuth(mode, '비밀번호는 숫자 4자리예요.');
     var btn = f.querySelector('button'); btn.disabled = true; btn.textContent = '잠깐만요…';
-    var done = function (u) { S.user = u; store('awq-user', u); S.status = null; S.rank = null; showHome(); };
-    if (!API_URL) return done({ nick: nick, pin: pin, name: name || '', book: book || 'adventure1', local: true });
-    api({ action: mode, nick: nick, pin: pin, book: book, name: name })
-      .then(function (j) { done({ nick: j.nick, pin: pin, book: j.book, name: j.name || '' }); })
+    var done = function (u) { S.user = u; store('awq-user', u); S.status = null; S.board = null; showHome(); };
+    if (!API_URL) return done({ nick: nick, pin: pin, book: book || 'adventure1', local: true });
+    api({ action: mode, nick: nick, pin: pin, book: book })
+      .then(function (j) { done({ nick: j.nick, pin: pin, book: j.book }); })
       .catch(function (err) { showAuth(mode, err.message); });
   };
 }
@@ -845,7 +849,7 @@ function showHome() {
     '<div class="me"><span>' + esc(bookOf(u.book).name) + '</span> <button class="link" id="chbook">바꾸기</button> · <button class="link" id="logout">나가기</button></div></section>';
   frame(hello + nav + '<div id="pane"></div>');
   $app.querySelectorAll('[data-tab]').forEach(function (x) { x.onclick = function () { if (R && R.state === 'recording') return; S.tab = x.dataset.tab; showHome(); }; });
-  document.getElementById('logout').onclick = function () { if (confirm('이 기기에서 나갈까요?')) { forget('awq-user'); S.user = null; S.status = null; S.rank = null; showAuth('login'); } };
+  document.getElementById('logout').onclick = function () { if (confirm('이 기기에서 나갈까요?')) { forget('awq-user'); S.user = null; S.status = null; S.board = null; showAuth('login'); } };
   document.getElementById('chbook').onclick = changeBook;
   renderPane();
   if (!S.status && online() && !S.statusLoading) refreshStatus();
@@ -888,7 +892,7 @@ function renderQuizPane() {
       (me ? '<div class="score">' + me.best + '<small>점</small></div><p>' + (perfect ? '100점 달성! 오늘 스탬프 ★' : '오늘 최고 점수 · ' + me.tries + '번 도전. 100점이면 스탬프!') + '</p>'
         : '<p>단어 · 출처 · ' + (b.kind === 'sparks' ? '성경 · 암송 · 성경실화' : (b.order ? '성경 · 암송 · 질문과 답' : '암송 · 질문과 답')) + ' 10문제</p>') +
       '<button class="btn big ' + (perfect ? 'soft' : '') + '" data-play="' + today + '">' + (me ? (perfect ? '한 번 더 풀기' : '다시 도전하기') : '오늘 문제 풀기') + '</button>' +
-      (me ? '' : '<p class="hint">몇 번이든 다시 풀 수 있어요. 100점이면 스탬프! 랭킹은 오늘 가장 좋은 점수로.</p>') + '</div>';
+      (me ? '' : '<p class="hint">몇 번이든 다시 풀 수 있어요. 100점이면 스탬프!</p>') + '</div>';
   }
   var past = [];
   for (var i = Math.min(dn - 1, TOTAL_DAYS); i >= 1; i--) {
@@ -897,47 +901,35 @@ function renderQuizPane() {
   }
   pane.innerHTML = '<section class="card">' + todayHtml + '</section>' +
     '<section class="card">' + stampCard('quiz') + '</section>' +
-    '<section class="card"><div class="tabs small"><button class="tab ' + (S.rankTab === 'daily' ? 'on' : '') + '" data-r="daily">오늘 랭킹</button>' +
-    '<button class="tab ' + (S.rankTab === 'weekly' ? 'on' : '') + '" data-r="weekly">이번 주 랭킹</button></div><div id="rank">' + rankHtml() + '</div></section>' +
+    boardCard() +
     (past.length ? '<section class="card"><h3>지난 문제 다시 풀기 <small>연습 · 기록 안 됨</small></h3><div class="chips">' + past.join('') + '</div></section>' : '');
   pane.querySelectorAll('[data-play]').forEach(function (x) { x.onclick = function () { startQuiz(x.dataset.play); }; });
-  pane.querySelectorAll('[data-r]').forEach(function (x) {
-    x.onclick = function () {
-      S.rankTab = x.dataset.r;
-      pane.querySelectorAll('[data-r]').forEach(function (y) { y.classList.toggle('on', y === x); });
-      document.getElementById('rank').innerHTML = rankHtml();
-    };
-  });
-  if (!S.rank && !S.rankLoading) refreshRank();
+  if (!S.board && !S.boardLoading) refreshBoard();
 }
 
-function rankHtml() {
-  if (!API_URL) return '<p class="muted">서버가 연결되면 여기에 순위가 보여요.</p>';
-  var RK = S.rank;
-  if (!RK) return '<p class="muted">불러오는 중…</p>';
-  if (RK.error) return '<p class="muted">' + esc(RK.error) + '</p>';
-  var list = S.rankTab === 'daily' ? RK.daily : RK.weekly;
-  var head = S.rankTab === 'daily' ? '<p class="muted">' + fmtDate(RK.date) + ' · 각자 오늘 최고 점수</p>'
-    : '<p class="muted">' + fmtShort(RK.week[0]) + ' ~ ' + fmtShort(RK.week[1]) + ' · 날마다 최고 점수의 합</p>';
-  if (!list.length) return head + '<p class="muted">아직 아무도 안 풀었어요. 첫 번째가 되어 보세요!</p>';
-  var prev = null, rank = 0;
-  return head + '<ol class="rank">' + list.map(function (r, i) {
-    var k = r.score + '|' + r.sec; if (k !== prev) rank = i + 1; prev = k;
-    var medal = rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : rank;
-    return '<li class="' + (r.nick === S.user.nick ? 'mine' : '') + '"><span class="no">' + medal + '</span><span class="nm">' + esc(r.nick) + '</span>' +
-      '<span class="pt">' + r.score + '점</span><span class="tm">' + (S.rankTab === 'weekly' ? r.days + '일 · ' : '') + fmtSec(r.sec) + '</span></li>';
-  }).join('') + '</ol>';
+function boardCard() {
+  return '<section class="card"><h3>오늘 제출! <small>' + fmtDate(kstToday()) + '</small></h3><div id="board">' + boardHtml() + '</div></section>';
 }
-
-function refreshRank() {
+function boardHtml() {
+  if (!API_URL) return '<p class="muted">서버가 연결되면 오늘 제출한 친구들이 여기에 보여요.</p>';
+  var B = S.board;
+  if (!B) return '<p class="muted">불러오는 중…</p>';
+  if (B.error) return '<p class="muted">' + esc(B.error) + '</p>';
+  if (!B.list) return '<p class="muted">서버(앱스 스크립트)를 새 버전으로 배포하면 명단이 보여요.</p>';
+  if (!B.list.length) return '<p class="muted">아직 아무도 없어요. 첫 번째로 제출해 보세요!</p>';
+  return '<ul class="board">' + B.list.map(function (w) {
+    return '<li class="' + (w.nick === S.user.nick ? 'mine' : '') + '"><b>' + esc(w.nick) + '</b>' +
+      (w.quiz !== null ? '<span class="tag q' + (w.quiz >= 100 ? ' full' : '') + '">🧩 ' + (w.quiz >= 100 ? '100점 ★' : '퀴즈') + '</span>' : '') +
+      (w.read ? '<span class="tag r">🎙️ 낭독</span>' : '') + '</li>';
+  }).join('') + '</ul><p class="hint">' + B.list.length + '명 제출</p>';
+}
+function refreshBoard() {
   if (!API_URL) return;
-  S.rankLoading = true;
-  var today = kstToday();
-  var d = today < START_DATE ? START_DATE : (today > END_DATE ? END_DATE : today);
-  api({ action: 'rank', date: d })
-    .then(function (j) { S.rank = j; })
-    .catch(function (e) { S.rank = { error: '랭킹을 못 불러왔어요: ' + e.message }; })
-    .then(function () { S.rankLoading = false; var el = document.getElementById('rank'); if (el) el.innerHTML = rankHtml(); });
+  S.boardLoading = true;
+  api({ action: 'board', date: kstToday() })
+    .then(function (j) { S.board = j; })
+    .catch(function (e) { S.board = { error: '명단을 못 불러왔어요: ' + e.message }; })
+    .then(function () { S.boardLoading = false; var el = document.getElementById('board'); if (el) el.innerHTML = boardHtml(); });
 }
 
 /* ----- 낭독 칸 ----- */
@@ -945,28 +937,15 @@ var R = null; // 녹음 상태
 function renderReadPane() {
   var pane = document.getElementById('pane'); if (!pane) return;
   var u = S.user, today = kstToday(), st = localStatus();
-  if (online() && !u.name) {
-    pane.innerHTML = '<section class="card"><h3>이름을 알려 주세요</h3><p class="muted">낭독 녹음은 선생님 드라이브의 <b>이름 폴더</b>에 저장돼요. 이름은 랭킹에 보이지 않아요.</p>' +
-      '<form id="nf" class="auth"><label>이름<input name="name" maxlength="20" placeholder="홍길동" required></label><p class="err" id="nerr"></p>' +
-      '<button class="btn big" type="submit">저장하기</button></form></section>';
-    document.getElementById('nf').onsubmit = function (e) {
-      e.preventDefault();
-      var name = e.target.name.value.trim(), btn = e.target.querySelector('button');
-      btn.disabled = true;
-      api(authBody({ action: 'setName', name: name })).then(function (j) {
-        u.name = j.name; store('awq-user', u); renderReadPane();
-      }).catch(function (err) { btn.disabled = false; document.getElementById('nerr').textContent = err.message; });
-    };
-    return;
-  }
   var n = st.read[today] || 0;
   pane.innerHTML =
     '<section class="card"><div class="today ' + (n ? 'done' : '') + '"><div class="tlabel">' + fmtDate(today) + '</div>' +
     '<p>' + (n ? '오늘 낭독 완료! 스탬프 ★ (' + n + '번 올림)' : '말씀을 소리 내어 읽고 녹음해서 올려요.') + '</p></div>' +
     '<div id="scopebox"><p class="muted">본문을 불러오는 중…</p></div></section>' +
     '<section class="card" id="recbox"></section>' +
-    '<section class="card">' + stampCard('read') + '</section>';
+    '<section class="card">' + stampCard('read') + '</section>' + boardCard();
   renderRecorder();
+  if (!S.board && !S.boardLoading) refreshBoard();
   loadBank(u.book).then(function (bank) {
     var units = readingUnits(bank);
     if (S.scope !== 'all' && !units.some(function (x) { return x.key === S.scope; })) S.scope = 'all';
@@ -1090,7 +1069,7 @@ function sendRec() {
     api(authBody({ action: 'read', book: S.user.book, scope: scopeLabel(), mime: R.mime, ext: R.ext, sec: R.sec, data: data }))
       .then(function (j) {
         if (!j.read) throw new Error('서버(앱스 스크립트)를 새 버전으로 배포해야 해요. 선생님께 알려 주세요.');
-        mergeStatus(j); resetRec(); R.state = 'sent'; renderReadPane();
+        mergeStatus(j); resetRec(); R.state = 'sent'; S.board = null; renderReadPane();
       })
       .catch(function (e) { R.state = 'ready'; renderRecorder('올리지 못했어요: ' + e.message); });
   };
@@ -1293,7 +1272,7 @@ function finish() {
   document.getElementById('again').onclick = function () { startQuiz(d); };
   if (Q.official && online()) {
     api(authBody({ action: 'submit', book: S.user.book, date: Q.date, correct: correct, ms: ms }))
-      .then(function (j) { mergeStatus(j); S.rank = null; var el = document.getElementById('sendst'); if (el) el.textContent = '기록했어요!'; })
+      .then(function (j) { mergeStatus(j); S.board = null; var el = document.getElementById('sendst'); if (el) el.textContent = '기록했어요!'; })
       .catch(function (e) { var el = document.getElementById('sendst'); if (el) el.textContent = '기록하지 못했어요: ' + e.message; });
   }
 }
