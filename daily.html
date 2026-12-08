@@ -129,6 +129,50 @@ blockquote cite{display:block;font-style:normal;font-size:13px;color:var(--ink2)
 .review li span{font-weight:800;width:16px}.review li.g span{color:var(--green)}.review li.r span{color:var(--red)}
 .review em{font-style:normal;color:var(--ink2);flex:none}
 .seed{font-size:11px;color:#b5aa95;margin:14px 0 0}
+/* 퀴즈/낭독 탭 */
+.seg{display:flex;gap:8px;margin:12px 0 0}
+.seg button{flex:1;border:2px solid var(--ink);background:#fff;border-radius:14px;padding:11px;font-family:Jua;font-size:18px}
+.seg button.on{background:var(--ink);color:#fff;box-shadow:0 3px 0 #0e1834}
+.btn.soft{background:var(--green);box-shadow:0 4px 0 #1f7650}
+.btn.wide{width:100%;margin-top:10px}
+.chip.sel{background:var(--ink);border-color:var(--ink);color:#fff}
+h3 small{font-family:'Nanum Gothic'}
+/* 스탬프 */
+.shead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.shead b{font-family:Jua;font-weight:400;font-size:18px}
+.shead span{font-family:Jua;font-size:18px;color:var(--ink2)}
+.shead span.done{color:var(--green)}
+.sgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.sd{text-align:center}
+.sd span{display:block;font-size:12px;color:var(--ink2);margin-bottom:3px}
+.sd b{display:grid;place-items:center;aspect-ratio:1;border-radius:50%;border:2px dashed var(--line);font-size:13px;color:#c9bca4;font-weight:700}
+.sd.today b{border-color:var(--sun);border-style:solid;color:var(--ink)}
+.sd.on b{border:0;background:var(--red);color:#fff;font-size:20px;transform:rotate(-8deg);box-shadow:inset 0 0 0 3px #f08a74}
+.sd.off b{border-style:solid;border-color:#f3ede2;background:#f7f2e8;color:#ddd3c2}
+.weeks{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.wk{font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;background:var(--paper);color:var(--ink2)}
+.wk.cur{outline:2px solid var(--sun)}
+.wk.ok{background:var(--green2);color:var(--green)}
+.wk.miss{color:#c9bca4}
+.bigstamp{width:84px;height:84px;margin:6px auto;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:44px;transform:rotate(-10deg);box-shadow:inset 0 0 0 5px #f08a74;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(2.2) rotate(-30deg);opacity:0}to{transform:scale(1) rotate(-10deg);opacity:1}}
+/* 낭독 */
+.script{max-height:46vh;overflow:auto;background:var(--paper);border-radius:14px;padding:4px 14px;margin-top:8px}
+.unit h4{font-size:15px;margin:14px 0 6px;color:var(--red);word-break:keep-all}
+.unit .ans{font-weight:800;margin:10px 0 4px;font-size:15px;word-break:keep-all}
+.unit .rv{margin:0 0 8px;line-height:1.75;font-size:16px;word-break:keep-all}
+.unit .rv cite{font-style:normal;font-weight:800;color:var(--sky);font-size:13px;margin-right:4px}
+.rec{text-align:center;padding:6px 0}
+.recbtn{width:92px;height:92px;border-radius:50%;border:6px solid var(--red2);background:#fff;display:grid;place-items:center;margin:0 auto}
+.recbtn i{width:44px;height:44px;border-radius:50%;background:var(--red);transition:all .2s}
+.recbtn.on{animation:pulse 1.2s infinite}
+.recbtn.on i{border-radius:8px;width:34px;height:34px}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(226,85,59,.45)}70%{box-shadow:0 0 0 18px rgba(226,85,59,0)}100%{box-shadow:0 0 0 0 rgba(226,85,59,0)}}
+.rtime{font-family:Jua;font-size:30px;margin:8px 0 0;color:var(--red)}
+.filebtn{display:block;text-align:center;border:2px dashed var(--line);border-radius:14px;padding:12px;margin-top:10px;font-weight:700;font-size:14px;color:var(--ink2);cursor:pointer}
+.filebtn input{display:none}
+audio{width:100%;margin:6px 0}
+.sent{text-align:center}.sent b{font-family:Jua;font-weight:400;font-size:22px;color:var(--green)}
 @media (max-width:380px){.hole-cell{height:88px}.mole{font-size:13px}.prompt{font-size:18px}}
 </style>
 </head>
@@ -322,7 +366,7 @@ function buildBank(book, files) {
     return {
       id: v.ID, ref: v['책'] + ' ' + v['장절'], text: v['말씀'].replace(/\s+/g, ' '),
       keys: (v['핵심단어'] || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean),
-      qn: v['질문번호'] || '', q: v['질문'] || '', an: v['답번호'] || '', a: v['답'] || ''
+      sec: v['섹션'] || '', qn: v['질문번호'] || '', q: v['질문'] || '', an: v['답번호'] || '', a: v['답'] || ''
     };
   });
   bank.verses.forEach(function (v) { v.tokens = v.text.split(' '); });
@@ -628,6 +672,24 @@ function makeExtraQ(bank, e, r, n) {
   return q;
 }
 
+/* ---------- 낭독 단원 ---------- */
+function readingUnits(bank) {
+  var units = [], byKey = {};
+  bank.verses.forEach(function (v) {
+    var key = bank.book.kind === 'tnt' ? v.qn : v.sec;
+    var u = byKey[key];
+    if (!u) {
+      u = byKey[key] = { key: key, title: bank.book.kind === 'tnt' ? '대질문 ' + v.qn + '. ' + v.q : key, groups: [], _g: {} };
+      units.push(u);
+    }
+    var gk = bank.book.kind === 'tnt' ? v.an : '';
+    var g = u._g[gk];
+    if (!g) { g = u._g[gk] = { head: bank.book.kind === 'tnt' ? '답 ' + v.an + '. ' + v.a : '', verses: [] }; u.groups.push(g); }
+    g.verses.push(v);
+  });
+  return units;
+}
+
 /* ---------- 채점 ---------- */
 function isCorrect(q, resp) {
   if (resp == null) return false;
@@ -642,7 +704,8 @@ function isCorrect(q, resp) {
 var $app = document.getElementById('app');
 var files = {};
 var bankCache = {};
-var S = { user: null, rank: null, rankTab: 'daily' };
+var S = { user: null, rank: null, rankTab: 'daily', tab: 'quiz', status: null, scope: 'all' };
+var STAMP_GOAL = 5;
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function bookOf(slug) { return BOOKS.filter(function (b) { return b.slug === slug; })[0]; }
@@ -654,13 +717,19 @@ function fmtShort(d) { var t = new Date(d + 'T00:00:00Z'); return (t.getUTCMonth
 function fmtSec(s) { s = Math.round(s); return Math.floor(s / 60) + '분 ' + ('0' + s % 60).slice(-2) + '초'; }
 function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
 function forget(k) { try { localStorage.removeItem(k); } catch (e) {} }
+function online() { return !!API_URL && S.user && !S.user.local; }
 
 /* ---------- 서버 ---------- */
 function api(body) {
-  if (!API_URL) return Promise.reject(new Error('랭킹 서버가 아직 연결되지 않았어요.'));
+  if (!API_URL) return Promise.reject(new Error('서버가 아직 연결되지 않았어요.'));
   return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
     .then(function (r) { return r.json(); })
     .then(function (j) { if (!j.ok) throw new Error(j.error || '서버 오류'); return j; });
+}
+function authBody(extra) {
+  var b = { nick: S.user.nick, pin: S.user.pin };
+  for (var k in extra) b[k] = extra[k];
+  return b;
 }
 
 /* ---------- 데이터 ---------- */
@@ -676,6 +745,20 @@ function loadBank(slug) {
   })).then(function () { return (bankCache[slug] = buildBank(b, files)); });
 }
 
+/* ---------- 기록 (이 기기에 보관, 서버 기록이 오면 덮어씀) ---------- */
+/* quiz: { 날짜: {best, tries} }, read: { 날짜: 올린 횟수 } */
+function localStatus() { return store('awq-status:' + S.user.nick) || { quiz: {}, read: {} }; }
+function saveStatus(st) { store('awq-status:' + S.user.nick, { quiz: st.quiz || {}, read: st.read || {} }); }
+function mergeStatus(j) {
+  var st = localStatus();
+  if (j.quiz) st.quiz = j.quiz;
+  if (j.read) st.read = j.read;
+  saveStatus(st);
+  if (j.name !== undefined && j.name !== S.user.name) { S.user.name = j.name; store('awq-user', S.user); }
+}
+function quizStamp(st, d) { return !!(st.quiz[d] && st.quiz[d].best >= 100); }
+function readStamp(st, d) { return !!st.read[d]; }
+
 /* ---------- 공통 틀 ---------- */
 function frame(inner, opts) {
   opts = opts || {};
@@ -689,6 +772,7 @@ function frame(inner, opts) {
 
 /* ---------- 가입 / 로그인 ---------- */
 function showAuth(mode, msg) {
+  S.screen = 'auth';
   mode = mode || 'signup';
   var bookOpts = BOOKS.map(function (b) { return '<option value="' + b.slug + '">' + esc(b.name) + '</option>'; }).join('');
   frame(
@@ -696,80 +780,83 @@ function showAuth(mode, msg) {
     '<div class="tabs"><button class="tab ' + (mode === 'signup' ? 'on' : '') + '" data-m="signup">처음이에요</button>' +
     '<button class="tab ' + (mode === 'login' ? 'on' : '') + '" data-m="login">가입했어요</button></div>' +
     '<form id="af">' +
+    (mode === 'signup' ? '<label>이름<input name="name" maxlength="20" autocomplete="off" placeholder="홍길동" required></label>' : '') +
     '<label>별명<input name="nick" maxlength="10" autocomplete="off" placeholder="랭킹에 보일 이름" required></label>' +
     '<label>비밀번호 (숫자 4자리)<input name="pin" inputmode="numeric" pattern="\\d{4}" maxlength="4" autocomplete="off" placeholder="••••" required></label>' +
     (mode === 'signup' ? '<label>내 핸드북<select name="book" required><option value="">골라 주세요</option>' + bookOpts + '</select></label>' +
-      '<p class="hint">랭킹에는 별명만 보여요. 실명을 쓰고 싶으면 별명에 이름을 넣어도 돼요.</p>' : '') +
+      '<p class="hint">랭킹에는 별명만 보여요. 이름은 선생님만 봐요 (낭독 녹음 폴더 이름).</p>' : '') +
     (msg ? '<p class="err">' + esc(msg) + '</p>' : '') +
     '<button class="btn big" type="submit">' + (mode === 'signup' ? '가입하고 시작하기' : '들어가기') + '</button>' +
     '</form></section>' +
-    (API_URL ? '' : '<p class="note">아직 랭킹 서버(구글 시트)가 연결되지 않아, 이 기기에서만 연습할 수 있어요.</p>')
+    (API_URL ? '' : '<p class="note">아직 서버(구글 시트)가 연결되지 않아, 이 기기에서만 연습할 수 있어요.</p>')
   );
   $app.querySelectorAll('.tab').forEach(function (t) { t.onclick = function () { showAuth(t.dataset.m); }; });
   document.getElementById('af').onsubmit = function (e) {
     e.preventDefault();
     var f = e.target, nick = f.nick.value.trim(), pin = f.pin.value.trim(), book = f.book ? f.book.value : null;
+    var name = f.name ? f.name.value.trim() : undefined;
     if (!/^\d{4}$/.test(pin)) return showAuth(mode, '비밀번호는 숫자 4자리예요.');
     var btn = f.querySelector('button'); btn.disabled = true; btn.textContent = '잠깐만요…';
-    var done = function (u) { S.user = u; store('awq-user', u); showHome(); };
-    if (!API_URL) return done({ nick: nick, pin: pin, book: book || (store('awq-user') || {}).book || 'adventure1', local: true });
-    api({ action: mode, nick: nick, pin: pin, book: book })
-      .then(function (j) { done({ nick: j.nick, pin: pin, book: j.book }); })
+    var done = function (u) { S.user = u; store('awq-user', u); S.status = null; S.rank = null; showHome(); };
+    if (!API_URL) return done({ nick: nick, pin: pin, name: name || '', book: book || 'adventure1', local: true });
+    api({ action: mode, nick: nick, pin: pin, book: book, name: name })
+      .then(function (j) { done({ nick: j.nick, pin: pin, book: j.book, name: j.name || '' }); })
       .catch(function (err) { showAuth(mode, err.message); });
   };
 }
 
-/* ---------- 홈 ---------- */
-function doneKey(date) { return 'awq-done:' + S.user.nick + ':' + date; }
+/* ---------- 스탬프 판 ---------- */
+function weeks() {
+  var list = [], d = START_DATE;
+  while (d <= END_DATE) { var w = weekRange(d); list.push(w); d = addDays(w[1], 1); }
+  return list;
+}
+function weekGoal(w) { return Math.min(STAMP_GOAL, dayDiff(w[0], w[1]) + 1); }
+function stampCard(kind) {
+  var st = localStatus(), today = kstToday();
+  var has = kind === 'quiz' ? quizStamp : readStamp;
+  var cur = weekRange(today < START_DATE ? START_DATE : (today > END_DATE ? END_DATE : today));
+  var sun = addDays(cur[0], -new Date(Date.parse(cur[0] + 'T00:00:00Z')).getUTCDay());
+  var cells = '', got = 0;
+  for (var i = 0; i < 7; i++) {
+    var d = addDays(sun, i), inRange = d >= cur[0] && d <= cur[1], on = inRange && has(st, d);
+    if (on) got++;
+    cells += '<div class="sd ' + (inRange ? '' : 'off ') + (on ? 'on ' : '') + (d === today ? 'today' : '') + '"><span>' + '일월화수목금토'[i] + '</span><b>' + (on ? '★' : fmtShort(d).split('/')[1]) + '</b></div>';
+  }
+  var goal = weekGoal(cur), done = got >= goal;
+  var all = weeks().map(function (w, k) {
+    var n = 0; for (var d2 = w[0]; d2 <= w[1]; d2 = addDays(d2, 1)) if (has(st, d2)) n++;
+    var g = weekGoal(w), past = w[1] < today, ok = n >= g;
+    return '<span class="wk ' + (ok ? 'ok' : (past ? 'miss' : '')) + (w[0] === cur[0] ? ' cur' : '') + '" title="' + fmtShort(w[0]) + '~' + fmtShort(w[1]) + '">' + (k + 1) + '주' + (ok ? ' ✓' : ' ' + n + '/' + g) + '</span>';
+  }).join('');
+  return '<div class="stamps"><div class="shead"><b>' + (kind === 'quiz' ? '퀴즈' : '낭독') + ' 스탬프 · 이번 주</b><span class="' + (done ? 'done' : '') + '">' + (done ? '이번 주 완료! 🎉' : got + ' / ' + goal) + '</span></div>' +
+    '<div class="sgrid">' + cells + '</div><div class="weeks">' + all + '</div>' +
+    '<p class="hint">' + (kind === 'quiz' ? '오늘 문제를 <b>100점</b>으로 끝내면 스탬프!' : '오늘 낭독을 올리면 스탬프!') +
+    ' 일~토 중 ' + STAMP_GOAL + '일 모으면 그 주 완료' + (cur[0] === START_DATE ? ' (첫 주는 ' + goal + '일)' : '') + '</p></div>';
+}
 
+/* ---------- 홈 ---------- */
 function showHome() {
   S.screen = 'home';
-  var u = S.user, b = bookOf(u.book), today = kstToday();
-  var dn = dayNumber(today);
-  var started = dn >= 1, ended = dn > TOTAL_DAYS;
-  var mine = store(doneKey(today));
-  var todayHtml;
-  if (!started) {
-    todayHtml = '<div class="today"><div class="tlabel">' + fmtDate(START_DATE) + '부터 시작해요</div>' +
-      '<p>첫날 문제를 미리 풀어 볼 수 있어요. (연습이라 랭킹에는 안 들어가요)</p>' +
-      '<button class="btn big" data-play="' + START_DATE + '">1일째 미리 풀기</button></div>';
-  } else if (ended) {
-    todayHtml = '<div class="today"><div class="tlabel">대회 준비 기간이 끝났어요</div><p>지난 문제는 아래에서 다시 풀 수 있어요.</p></div>';
-  } else if (mine) {
-    todayHtml = '<div class="today done"><div class="tlabel">' + fmtDate(today) + ' · ' + dn + '일째 / ' + TOTAL_DAYS + '</div>' +
-      '<div class="score">' + mine.score + '<small>점</small></div><p>오늘 문제 완료! ' + fmtSec(mine.ms / 1000) + (mine.pending ? ' · 랭킹 올리는 중…' : '') + '</p>' +
-      '<button class="btn ghost" data-play="' + today + '">다시 풀기 (연습)</button></div>';
-  } else {
-    todayHtml = '<div class="today"><div class="tlabel">' + fmtDate(today) + ' · ' + dn + '일째 / ' + TOTAL_DAYS + '</div>' +
-      '<p>단어 · 출처 · ' + (b.kind === 'sparks' ? '성경 · 암송 · 성경실화' : (b.order ? '성경 · 암송 · 질문과 답' : '암송 · 질문과 답')) + ' 10문제</p>' +
-      '<button class="btn big" data-play="' + today + '">오늘 문제 풀기</button>' +
-      '<p class="hint">처음 푼 점수가 랭킹에 올라가요. 같은 점수면 더 빨리 푼 사람이 앞!</p></div>';
-  }
-  var past = [];
-  var last = Math.min(dn - 1, TOTAL_DAYS);
-  for (var i = last; i >= 1; i--) {
-    var d = addDays(START_DATE, i - 1), m = store(doneKey(d));
-    past.push('<button class="chip ' + (m ? 'ok' : '') + '" data-play="' + d + '">' + fmtShort(d) + (m ? ' ✓' : '') + '</button>');
-  }
-  frame(
-    '<section class="hello"><div><b>' + esc(u.nick) + '</b>님, 반가워요!</div>' +
-    '<div class="me"><span>' + esc(b.name) + '</span> <button class="link" id="chbook">바꾸기</button> · <button class="link" id="logout">나가기</button></div></section>' +
-    '<section class="card">' + todayHtml + '</section>' +
-    '<section class="card"><div class="tabs small"><button class="tab ' + (S.rankTab === 'daily' ? 'on' : '') + '" data-r="daily">오늘 랭킹</button>' +
-    '<button class="tab ' + (S.rankTab === 'weekly' ? 'on' : '') + '" data-r="weekly">이번 주 랭킹</button></div><div id="rank">' + rankHtml() + '</div></section>' +
-    (past.length ? '<section class="card"><h3>지난 문제 다시 풀기 <small>연습</small></h3><div class="chips">' + past.join('') + '</div></section>' : '')
-  );
-  $app.querySelectorAll('[data-play]').forEach(function (x) { x.onclick = function () { startQuiz(x.dataset.play); }; });
-  $app.querySelectorAll('[data-r]').forEach(function (x) {
-    x.onclick = function () {
-      S.rankTab = x.dataset.r;
-      $app.querySelectorAll('[data-r]').forEach(function (y) { y.classList.toggle('on', y === x); });
-      document.getElementById('rank').innerHTML = rankHtml();
-    };
-  });
-  document.getElementById('logout').onclick = function () { if (confirm('이 기기에서 나갈까요?')) { forget('awq-user'); S.user = null; showAuth('login'); } };
+  var u = S.user;
+  var nav = '<nav class="seg"><button class="' + (S.tab === 'quiz' ? 'on' : '') + '" data-tab="quiz">🧩 매일 퀴즈</button>' +
+    '<button class="' + (S.tab === 'read' ? 'on' : '') + '" data-tab="read">🎙️ 매일 낭독</button></nav>';
+  var hello = '<section class="hello"><div><b>' + esc(u.nick) + '</b>님, 반가워요!</div>' +
+    '<div class="me"><span>' + esc(bookOf(u.book).name) + '</span> <button class="link" id="chbook">바꾸기</button> · <button class="link" id="logout">나가기</button></div></section>';
+  frame(hello + nav + '<div id="pane"></div>');
+  $app.querySelectorAll('[data-tab]').forEach(function (x) { x.onclick = function () { if (R && R.state === 'recording') return; S.tab = x.dataset.tab; showHome(); }; });
+  document.getElementById('logout').onclick = function () { if (confirm('이 기기에서 나갈까요?')) { forget('awq-user'); S.user = null; S.status = null; S.rank = null; showAuth('login'); } };
   document.getElementById('chbook').onclick = changeBook;
-  if (!S.rankLoading) refreshRank();
+  renderPane();
+  if (!S.status && online() && !S.statusLoading) refreshStatus();
+}
+function renderPane() { if (S.screen === 'home') (S.tab === 'quiz' ? renderQuizPane : renderReadPane)(); }
+
+function refreshStatus() {
+  S.statusLoading = true;
+  api(authBody({ action: 'status' })).then(function (j) { S.status = j; mergeStatus(j); })
+    .catch(function () {})
+    .then(function () { S.statusLoading = false; if (!(R && R.state !== 'idle')) renderPane(); });
 }
 
 function changeBook() {
@@ -778,19 +865,60 @@ function changeBook() {
   var a = prompt('핸드북 번호를 적어 주세요.\n' + list);
   var b = BOOKS[parseInt(a, 10) - 1];
   if (!b) return;
-  var apply = function () { u.book = b.slug; store('awq-user', u); showHome(); };
-  if (!API_URL || u.local) return apply();
-  api({ action: 'setBook', nick: u.nick, pin: u.pin, book: b.slug }).then(apply).catch(function (e) { alert(e.message); });
+  var apply = function () { u.book = b.slug; store('awq-user', u); S.scope = 'all'; showHome(); };
+  if (!online()) return apply();
+  api(authBody({ action: 'setBook', book: b.slug })).then(apply).catch(function (e) { alert(e.message); });
+}
+
+/* ----- 퀴즈 칸 ----- */
+function renderQuizPane() {
+  var pane = document.getElementById('pane'); if (!pane) return;
+  var u = S.user, b = bookOf(u.book), today = kstToday();
+  var dn = dayNumber(today), st = localStatus(), me = st.quiz[today];
+  var todayHtml;
+  if (dn < 1) {
+    todayHtml = '<div class="today"><div class="tlabel">' + fmtDate(START_DATE) + '부터 시작해요</div>' +
+      '<p>첫날 문제를 미리 풀어 볼 수 있어요. (연습이라 기록되지 않아요)</p>' +
+      '<button class="btn big" data-play="' + START_DATE + '">1일째 미리 풀기</button></div>';
+  } else if (dn > TOTAL_DAYS) {
+    todayHtml = '<div class="today"><div class="tlabel">대회 준비 기간이 끝났어요</div><p>지난 문제는 아래에서 다시 풀 수 있어요.</p></div>';
+  } else {
+    var perfect = me && me.best >= 100;
+    todayHtml = '<div class="today ' + (perfect ? 'done' : '') + '"><div class="tlabel">' + fmtDate(today) + ' · ' + dn + '일째 / ' + TOTAL_DAYS + '</div>' +
+      (me ? '<div class="score">' + me.best + '<small>점</small></div><p>' + (perfect ? '100점 달성! 오늘 스탬프 ★' : '오늘 최고 점수 · ' + me.tries + '번 도전. 100점이면 스탬프!') + '</p>'
+        : '<p>단어 · 출처 · ' + (b.kind === 'sparks' ? '성경 · 암송 · 성경실화' : (b.order ? '성경 · 암송 · 질문과 답' : '암송 · 질문과 답')) + ' 10문제</p>') +
+      '<button class="btn big ' + (perfect ? 'soft' : '') + '" data-play="' + today + '">' + (me ? (perfect ? '한 번 더 풀기' : '다시 도전하기') : '오늘 문제 풀기') + '</button>' +
+      (me ? '' : '<p class="hint">몇 번이든 다시 풀 수 있어요. 100점이면 스탬프! 랭킹은 오늘 가장 좋은 점수로.</p>') + '</div>';
+  }
+  var past = [];
+  for (var i = Math.min(dn - 1, TOTAL_DAYS); i >= 1; i--) {
+    var d = addDays(START_DATE, i - 1), ok = quizStamp(st, d);
+    past.push('<button class="chip ' + (ok ? 'ok' : '') + '" data-play="' + d + '">' + fmtShort(d) + (ok ? ' ★' : '') + '</button>');
+  }
+  pane.innerHTML = '<section class="card">' + todayHtml + '</section>' +
+    '<section class="card">' + stampCard('quiz') + '</section>' +
+    '<section class="card"><div class="tabs small"><button class="tab ' + (S.rankTab === 'daily' ? 'on' : '') + '" data-r="daily">오늘 랭킹</button>' +
+    '<button class="tab ' + (S.rankTab === 'weekly' ? 'on' : '') + '" data-r="weekly">이번 주 랭킹</button></div><div id="rank">' + rankHtml() + '</div></section>' +
+    (past.length ? '<section class="card"><h3>지난 문제 다시 풀기 <small>연습 · 기록 안 됨</small></h3><div class="chips">' + past.join('') + '</div></section>' : '');
+  pane.querySelectorAll('[data-play]').forEach(function (x) { x.onclick = function () { startQuiz(x.dataset.play); }; });
+  pane.querySelectorAll('[data-r]').forEach(function (x) {
+    x.onclick = function () {
+      S.rankTab = x.dataset.r;
+      pane.querySelectorAll('[data-r]').forEach(function (y) { y.classList.toggle('on', y === x); });
+      document.getElementById('rank').innerHTML = rankHtml();
+    };
+  });
+  if (!S.rank && !S.rankLoading) refreshRank();
 }
 
 function rankHtml() {
-  if (!API_URL) return '<p class="muted">랭킹 서버가 연결되면 여기에 순위가 보여요.</p>';
-  var R = S.rank;
-  if (!R) return '<p class="muted">불러오는 중…</p>';
-  if (R.error) return '<p class="muted">' + esc(R.error) + '</p>';
-  var list = S.rankTab === 'daily' ? R.daily : R.weekly;
-  var head = S.rankTab === 'daily' ? '<p class="muted">' + fmtDate(R.date) + '</p>'
-    : '<p class="muted">' + fmtShort(R.week[0]) + ' ~ ' + fmtShort(R.week[1]) + ' 합계</p>';
+  if (!API_URL) return '<p class="muted">서버가 연결되면 여기에 순위가 보여요.</p>';
+  var RK = S.rank;
+  if (!RK) return '<p class="muted">불러오는 중…</p>';
+  if (RK.error) return '<p class="muted">' + esc(RK.error) + '</p>';
+  var list = S.rankTab === 'daily' ? RK.daily : RK.weekly;
+  var head = S.rankTab === 'daily' ? '<p class="muted">' + fmtDate(RK.date) + ' · 각자 오늘 최고 점수</p>'
+    : '<p class="muted">' + fmtShort(RK.week[0]) + ' ~ ' + fmtShort(RK.week[1]) + ' · 날마다 최고 점수의 합</p>';
   if (!list.length) return head + '<p class="muted">아직 아무도 안 풀었어요. 첫 번째가 되어 보세요!</p>';
   var prev = null, rank = 0;
   return head + '<ol class="rank">' + list.map(function (r, i) {
@@ -806,31 +934,168 @@ function refreshRank() {
   S.rankLoading = true;
   var today = kstToday();
   var d = today < START_DATE ? START_DATE : (today > END_DATE ? END_DATE : today);
-  retryPending().then(function () { return api({ action: 'rank', date: d }); })
-    .then(function (j) {
-      S.rank = j;
-      /* 서버 기록으로 오늘 완료 여부 맞추기 */
-      j.daily.forEach(function (r) {
-        if (r.nick === S.user.nick && !store(doneKey(j.date))) store(doneKey(j.date), { score: r.score, ms: r.sec * 1000 });
-      });
-    })
+  api({ action: 'rank', date: d })
+    .then(function (j) { S.rank = j; })
     .catch(function (e) { S.rank = { error: '랭킹을 못 불러왔어요: ' + e.message }; })
-    .then(function () { S.rankLoading = false; var el = document.getElementById('rank'); if (el && S.screen === 'home') { el.innerHTML = rankHtml(); } });
+    .then(function () { S.rankLoading = false; var el = document.getElementById('rank'); if (el) el.innerHTML = rankHtml(); });
 }
 
-function retryPending() {
-  var today = kstToday(), m = S.user && store(doneKey(today));
-  if (!m || !m.pending || !API_URL || S.user.local) return Promise.resolve();
-  return sendScore(today, m);
-}
-function sendScore(date, m) {
-  var u = S.user;
-  return api({ action: 'submit', nick: u.nick, pin: u.pin, book: u.book, date: date, correct: m.correct, ms: m.ms })
-    .then(function () { m.pending = false; store(doneKey(date), m); return true; })
-    .catch(function (e) {
-      if (/오늘 문제만|기간이 아니/.test(e.message)) { m.pending = false; m.note = e.message; store(doneKey(date), m); }
-      return false;
+/* ----- 낭독 칸 ----- */
+var R = null; // 녹음 상태
+function renderReadPane() {
+  var pane = document.getElementById('pane'); if (!pane) return;
+  var u = S.user, today = kstToday(), st = localStatus();
+  if (online() && !u.name) {
+    pane.innerHTML = '<section class="card"><h3>이름을 알려 주세요</h3><p class="muted">낭독 녹음은 선생님 드라이브의 <b>이름 폴더</b>에 저장돼요. 이름은 랭킹에 보이지 않아요.</p>' +
+      '<form id="nf" class="auth"><label>이름<input name="name" maxlength="20" placeholder="홍길동" required></label><p class="err" id="nerr"></p>' +
+      '<button class="btn big" type="submit">저장하기</button></form></section>';
+    document.getElementById('nf').onsubmit = function (e) {
+      e.preventDefault();
+      var name = e.target.name.value.trim(), btn = e.target.querySelector('button');
+      btn.disabled = true;
+      api(authBody({ action: 'setName', name: name })).then(function (j) {
+        u.name = j.name; store('awq-user', u); renderReadPane();
+      }).catch(function (err) { btn.disabled = false; document.getElementById('nerr').textContent = err.message; });
+    };
+    return;
+  }
+  var n = st.read[today] || 0;
+  pane.innerHTML =
+    '<section class="card"><div class="today ' + (n ? 'done' : '') + '"><div class="tlabel">' + fmtDate(today) + '</div>' +
+    '<p>' + (n ? '오늘 낭독 완료! 스탬프 ★ (' + n + '번 올림)' : '말씀을 소리 내어 읽고 녹음해서 올려요.') + '</p></div>' +
+    '<div id="scopebox"><p class="muted">본문을 불러오는 중…</p></div></section>' +
+    '<section class="card" id="recbox"></section>' +
+    '<section class="card">' + stampCard('read') + '</section>';
+  renderRecorder();
+  loadBank(u.book).then(function (bank) {
+    var units = readingUnits(bank);
+    if (S.scope !== 'all' && !units.some(function (x) { return x.key === S.scope; })) S.scope = 'all';
+    var chips = '<button class="chip ' + (S.scope === 'all' ? 'sel' : '') + '" data-scope="all">핸드북 전체</button>' +
+      units.map(function (x) {
+        return '<button class="chip ' + (S.scope === x.key ? 'sel' : '') + '" data-scope="' + esc(x.key) + '">' + esc(bank.book.kind === 'tnt' ? '대단원 ' + x.key : x.key) + '</button>';
+      }).join('');
+    var shown = S.scope === 'all' ? units : units.filter(function (x) { return x.key === S.scope; });
+    var count = 0;
+    var text = shown.map(function (x) {
+      return '<div class="unit"><h4>' + esc(x.title) + '</h4>' + x.groups.map(function (g) {
+        return (g.head ? '<p class="ans">' + esc(g.head) + '</p>' : '') + g.verses.map(function (v) {
+          count++;
+          return '<p class="rv"><cite>' + esc(v.ref) + '</cite> ' + esc(v.text) + '</p>';
+        }).join('');
+      }).join('') + '</div>';
+    }).join('');
+    var box = document.getElementById('scopebox'); if (!box) return;
+    box.innerHTML = '<h3>오늘 읽을 범위</h3><div class="chips">' + chips + '</div>' +
+      '<p class="muted">말씀 ' + count + '개' + (bank.book.kind === 'tnt' ? ' · 대질문과 답도 함께 읽어요' : '') + '</p><div class="script">' + text + '</div>';
+    box.querySelectorAll('[data-scope]').forEach(function (c) {
+      c.onclick = function () {
+        if (R && R.state === 'recording') return;
+        S.scope = c.dataset.scope; renderReadPane();
+      };
     });
+  }).catch(function (e) { var box = document.getElementById('scopebox'); if (box) box.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; });
+}
+
+function scopeLabel() {
+  if (S.scope === 'all') return '전체';
+  return bookOf(S.user.book).kind === 'tnt' ? '대단원 ' + S.scope : S.scope;
+}
+
+function pickMime() {
+  if (!window.MediaRecorder) return null;
+  var c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac', 'audio/ogg;codecs=opus'];
+  for (var i = 0; i < c.length; i++) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c[i])) return c[i];
+  return '';
+}
+function extOf(mime, fname) {
+  var m = (fname || '').match(/\.([a-z0-9]{2,5})$/i);
+  if (m) return m[1].toLowerCase();
+  mime = mime || '';
+  if (/webm/.test(mime)) return 'webm';
+  if (/mp4|m4a|aac/.test(mime)) return 'm4a';
+  if (/mpeg|mp3/.test(mime)) return 'mp3';
+  if (/ogg/.test(mime)) return 'ogg';
+  if (/wav/.test(mime)) return 'wav';
+  return 'webm';
+}
+
+function renderRecorder(msg) {
+  var box = document.getElementById('recbox'); if (!box) return;
+  R = R || { state: 'idle' };
+  var h = '<h3>녹음하기 <small>범위: ' + esc(scopeLabel()) + '</small></h3>';
+  if (R.state === 'idle') {
+    h += '<div class="rec"><button class="recbtn" id="recstart" aria-label="녹음 시작"><i></i></button><p>버튼을 누르면 녹음이 시작돼요</p></div>' +
+      '<label class="filebtn">📁 휴대폰에 녹음한 파일 올리기<input type="file" id="recfile" accept="audio/*,.m4a,.mp3,.wav,.aac,.webm"></label>';
+  } else if (R.state === 'recording') {
+    h += '<div class="rec"><button class="recbtn on" id="recstop" aria-label="녹음 멈추기"><i></i></button><p class="rtime" id="rtime">0:00</p><p>다 읽었으면 버튼을 눌러 멈춰요</p></div>';
+  } else if (R.state === 'ready' || R.state === 'uploading') {
+    h += '<p class="muted">' + esc(R.label) + '</p><audio controls src="' + R.url + '"></audio>' +
+      '<div class="row"><button class="btn ghost" id="recagain"' + (R.state === 'uploading' ? ' disabled' : '') + '>다시 녹음</button>' +
+      '<button class="btn" id="recsend"' + (R.state === 'uploading' ? ' disabled' : '') + '>' + (R.state === 'uploading' ? '올리는 중…' : '제출하기') + '</button></div>';
+  } else if (R.state === 'sent') {
+    h += '<div class="sent"><div class="bigstamp">★</div><b>제출 완료! 오늘 스탬프 ★</b><p>선생님께 잘 전달됐어요.</p></div><button class="btn ghost wide" id="recagain">하나 더 올리기</button>';
+  }
+  if (msg) h += '<p class="err">' + esc(msg) + '</p>';
+  if (!online()) h += '<p class="note">서버가 연결되지 않아 제출은 할 수 없어요.</p>';
+  box.innerHTML = h;
+  var $ = function (id) { return document.getElementById(id); };
+  if ($('recstart')) $('recstart').onclick = startRec;
+  if ($('recstop')) $('recstop').onclick = function () { if (R.mr && R.mr.state !== 'inactive') R.mr.stop(); };
+  if ($('recfile')) $('recfile').onchange = function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    if (f.size > 30 * 1024 * 1024) return renderRecorder('파일이 너무 커요 (30MB까지).');
+    setReady(f, f.type, f.name, '고른 파일: ' + f.name + ' (' + (f.size / 1048576).toFixed(1) + 'MB) · 들어 보고 제출해요', 0);
+  };
+  if ($('recagain')) $('recagain').onclick = function () { resetRec(); renderRecorder(); };
+  if ($('recsend')) $('recsend').onclick = sendRec;
+}
+function resetRec() {
+  if (R && R.url) URL.revokeObjectURL(R.url);
+  if (R && R.stream) R.stream.getTracks().forEach(function (t) { t.stop(); });
+  R = { state: 'idle' };
+}
+function setReady(blob, mime, fname, label, sec) {
+  R.state = 'ready'; R.blob = blob; R.mime = (mime || '').split(';')[0] || 'audio/webm'; R.ext = extOf(mime, fname);
+  R.url = URL.createObjectURL(blob); R.label = label; R.sec = sec; renderRecorder();
+}
+function startRec() {
+  var mime = pickMime();
+  if (mime === null || !navigator.mediaDevices) return renderRecorder('이 브라우저는 녹음이 안 돼요. 휴대폰 녹음 앱으로 녹음해서 파일로 올려 주세요.');
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+    var opt = { audioBitsPerSecond: 48000 }; if (mime) opt.mimeType = mime;
+    var mr = new MediaRecorder(stream, opt), chunks = [];
+    R = { state: 'recording', mr: mr, stream: stream, t0: Date.now() };
+    mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = function () {
+      clearInterval(R.tick); stream.getTracks().forEach(function (t) { t.stop(); });
+      var sec = Math.round((Date.now() - R.t0) / 1000);
+      var type = mr.mimeType || mime || 'audio/webm';
+      setReady(new Blob(chunks, { type: type }), type, '', '녹음 ' + Math.floor(sec / 60) + '분 ' + ('0' + sec % 60).slice(-2) + '초 · 들어 보고 제출해요', sec);
+    };
+    mr.start(1000);
+    renderRecorder();
+    R.tick = setInterval(function () {
+      var s = Math.round((Date.now() - R.t0) / 1000), el = document.getElementById('rtime');
+      if (el) el.textContent = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2);
+      if (s >= 20 * 60 && mr.state !== 'inactive') mr.stop(); // 20분이면 자동으로 멈춤
+    }, 500);
+  }).catch(function () { renderRecorder('마이크를 쓸 수 없어요. 브라우저에서 마이크 권한을 허용해 주세요.'); });
+}
+function sendRec() {
+  if (!online()) return renderRecorder('서버가 연결되지 않았어요.');
+  R.state = 'uploading'; renderRecorder();
+  var fr = new FileReader();
+  fr.onload = function () {
+    var data = String(fr.result).split(',')[1];
+    api(authBody({ action: 'read', book: S.user.book, scope: scopeLabel(), mime: R.mime, ext: R.ext, sec: R.sec, data: data }))
+      .then(function (j) {
+        if (!j.read) throw new Error('서버(앱스 스크립트)를 새 버전으로 배포해야 해요. 선생님께 알려 주세요.');
+        mergeStatus(j); resetRec(); R.state = 'sent'; renderReadPane();
+      })
+      .catch(function (e) { R.state = 'ready'; renderRecorder('올리지 못했어요: ' + e.message); });
+  };
+  fr.onerror = function () { R.state = 'ready'; renderRecorder('파일을 읽지 못했어요.'); };
+  fr.readAsDataURL(R.blob);
 }
 
 /* ---------- 문제 풀기 ---------- */
@@ -840,8 +1105,7 @@ function startQuiz(date) {
   frame('<p class="muted center">문제를 준비하고 있어요…</p>');
   loadBank(S.user.book).then(function (bank) {
     var quiz = makeQuiz(bank, date);
-    var today = kstToday();
-    var official = date === today && !store(doneKey(date)) && dayNumber(date) >= 1 && dayNumber(date) <= TOTAL_DAYS;
+    var official = date === kstToday() && dayNumber(date) >= 1 && dayNumber(date) <= TOTAL_DAYS;
     Q = { bank: bank, quiz: quiz, date: date, i: 0, resp: [], ok: [], official: official, t0: Date.now(), sparks: bank.book.kind === 'sparks' };
     renderQ();
   }).catch(function (e) { frame('<section class="card"><p class="err">' + esc(e.message) + '</p><button class="btn" onclick="showHome()">처음으로</button></section>'); });
@@ -873,7 +1137,7 @@ function renderQ() {
   }
   frame(qHead(q) + '<section class="qbody">' + body + '<div id="fb"></div></section>', { cls: 'quiz' });
   document.getElementById('quit').onclick = function () {
-    if (!Q.official || confirm('그만두면 오늘 기록이 남지 않아요. 다시 들어오면 처음부터 풀 수 있어요. 그만둘까요?')) { stopMole(); showHome(); }
+    if (confirm('그만둘까요? 지금까지 푼 것은 기록되지 않아요.')) { stopMole(); showHome(); }
   };
   if (q.type === 'mole') startMole(q);
   else if (q.type === 'arrange') bindArrange(q);
@@ -961,7 +1225,6 @@ function hideMole(h) {
 }
 function stopMole(keep) { if (M && M.timer) { clearInterval(M.timer); M.timer = null; } if (!keep) M = null; }
 function revealMole(q) {
-  /* 맞는 두더지를 보여 주고 나머지는 내림 */
   var cells = $app.querySelectorAll('.hole-cell'), shown = false;
   Object.keys(M.active).forEach(function (h) {
     if (M.active[h].k === q.ans) { cells[h].classList.add('answer'); shown = true; }
@@ -1005,40 +1268,40 @@ function bindArrange(q) {
 function finish() {
   S.screen = 'result';
   var correct = Q.ok.filter(Boolean).length, score = correct * 10, ms = Q.ms;
-  var rec = { score: score, correct: correct, ms: ms };
   var status = '';
   if (Q.official) {
-    if (API_URL && !S.user.local) { rec.pending = true; status = '<p id="sendst" class="muted">랭킹에 올리는 중…</p>'; }
-    else status = '<p class="muted">랭킹 서버가 연결되지 않아 이 기기에만 기록했어요.</p>';
-    store(doneKey(Q.date), rec);
-  } else status = '<p class="muted">연습이라 랭킹에는 들어가지 않아요.</p>';
+    var st = localStatus(), q0 = st.quiz[Q.date] || { best: 0, tries: 0 };
+    q0.tries++; if (score > q0.best) q0.best = score; st.quiz[Q.date] = q0; saveStatus(st);
+    status = online() ? '<p id="sendst" class="muted">기록을 올리는 중…</p>' : '<p class="muted">서버가 연결되지 않아 이 기기에만 기록했어요.</p>';
+  } else status = '<p class="muted">연습이라 기록되지 않아요.</p>';
+  var stamp = Q.official && score === 100;
   var list = Q.quiz.questions.map(function (q, k) {
     return '<li class="' + (Q.ok[k] ? 'g' : 'r') + '"><span>' + (Q.ok[k] ? '○' : '×') + '</span><em>' + esc(q.cat) + '</em> ' +
       esc(q.ref ? q.ref + (q.type === 'mole' ? '' : ' — ' + { blank: '빈칸', tail: '이어지는 말씀', arrange: '순서 맞추기' }[q.type]) :
         short(q.type === 'qOfAns' ? q.sub : q.prompt, 42)) + '</li>';
   }).join('');
-  var cheer = correct === 10 ? '만점! 최고예요!' : correct >= 8 ? '아주 잘했어요!' : correct >= 5 ? '좋아요, 내일도 도전!' : '틀린 문제를 한 번 더 읽어 봐요!';
+  var cheer = correct === 10 ? '만점! 최고예요!' : correct >= 8 ? '아주 잘했어요! 100점까지 조금만 더!' : correct >= 5 ? '좋아요, 다시 도전해 봐요!' : '틀린 문제를 한 번 더 읽고 다시 도전!';
   frame('<section class="card result"><div class="tlabel">' + fmtDate(Q.date) + ' · ' + Q.quiz.day + '일째</div>' +
+    (stamp ? '<div class="bigstamp">★</div><p class="cheer">오늘 스탬프 획득!</p>' : '') +
     '<div class="score">' + score + '<small>점</small></div><p class="cheer">' + cheer + '</p>' +
     '<p>' + correct + '문제 맞힘 · ' + fmtSec(ms / 1000) + '</p>' + status +
     '<ul class="review">' + list + '</ul>' +
-    '<div class="row"><button class="btn ghost" id="again">다시 풀기</button><button class="btn" id="home">랭킹 보기</button></div>' +
+    '<div class="row"><button class="btn ' + (score < 100 ? '' : 'ghost') + '" id="again">' + (score < 100 && Q.official ? '다시 도전' : '다시 풀기') + '</button><button class="btn ghost" id="home">처음으로</button></div>' +
     '<p class="seed">' + esc(Q.bank.book.name) + ' · seed ' + Q.quiz.seed + '</p></section>');
-  document.getElementById('home').onclick = function () { S.screen = 'home'; showHome(); };
+  document.getElementById('home').onclick = function () { S.tab = 'quiz'; showHome(); };
   var d = Q.date;
   document.getElementById('again').onclick = function () { startQuiz(d); };
-  if (rec.pending) sendScore(Q.date, rec).then(function (ok) {
-    var el = document.getElementById('sendst');
-    var m = store(doneKey(d)) || {};
-    if (el) el.textContent = ok ? '랭킹에 올렸어요!' : (m.note || '지금은 못 올렸어요. 처음 화면에 들어가면 다시 올려요.');
-    S.rank = null;
-  });
+  if (Q.official && online()) {
+    api(authBody({ action: 'submit', book: S.user.book, date: Q.date, correct: correct, ms: ms }))
+      .then(function (j) { mergeStatus(j); S.rank = null; var el = document.getElementById('sendst'); if (el) el.textContent = '기록했어요!'; })
+      .catch(function (e) { var el = document.getElementById('sendst'); if (el) el.textContent = '기록하지 못했어요: ' + e.message; });
+  }
 }
 
 /* ---------- 시작 ---------- */
 (function init() {
   S.user = store('awq-user');
-  if (S.user) { S.screen = 'home'; showHome(); } else showAuth('signup');
+  if (S.user) showHome(); else showAuth('signup');
 })();
 
 </script>

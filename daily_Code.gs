@@ -11,6 +11,10 @@
  *    → 나온 웹 앱 URL(…/exec)을 daily.html 맨 위 API_URL 에 붙여 넣습니다.
  * 5. 코드를 고친 뒤에는 [배포] → [배포 관리] → 연필 → 버전: 새 버전 으로 다시 배포해야 반영됩니다.
  *
+ * [낭독 챌린지를 추가한 뒤] setup 을 한 번 더 실행해 드라이브 권한을 허용하고,
+ *    [배포 관리] → 연필 → 버전: 새 버전 으로 다시 배포하세요. (URL은 그대로)
+ *    녹음 파일은 내 드라이브 '어와나 낭독 챌린지' 폴더 › 아이 실명 폴더에 쌓입니다.
+ *
  * 비밀번호를 잊은 아이: '회원' 탭에서 그 줄을 지우면 같은 별명으로 다시 가입할 수 있습니다.
  */
 
@@ -19,10 +23,30 @@ var END_DATE = '2027-01-16';
 var SALT = 'awana-daily-2026';
 var BOOKS = ['adventure1', 'adventure2', 'challenge1', 'challenge2', 'hangglider', 'wingrunner', 'skystormer'];
 
+var READ_ROOT = '어와나 낭독 챌린지';
+
 function setup() {
   var ss = SpreadsheetApp.getActive();
-  ensureSheet_(ss, '회원', ['별명', '비밀번호(암호화)', '핸드북', '가입 시각']);
+  var mem = ensureSheet_(ss, '회원', ['별명', '비밀번호(암호화)', '핸드북', '가입 시각', '실명']);
+  if (mem.getRange(1, 5).getValue() === '') mem.getRange(1, 5).setValue('실명').setFontWeight('bold');
   ensureSheet_(ss, '기록', ['날짜', '별명', '핸드북', '점수', '맞힌 수', '걸린 시간(초)', '제출 시각']);
+  ensureSheet_(ss, '낭독', ['날짜', '별명', '실명', '핸드북', '범위', '파일 이름', '파일 링크', '길이(초)', '제출 시각']);
+  readRoot_(); // 드라이브 권한 요청 + 폴더 만들기
+}
+
+function readRoot_() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('READ_ROOT_ID');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  var it = DriveApp.getFoldersByName(READ_ROOT);
+  var f = it.hasNext() ? it.next() : DriveApp.createFolder(READ_ROOT);
+  props.setProperty('READ_ROOT_ID', f.getId());
+  return f;
+}
+
+function childFolder_(parent, name) {
+  var it = parent.getFoldersByName(name);
+  return it.hasNext() ? it.next() : parent.createFolder(name);
 }
 
 function ensureSheet_(ss, name, head) {
@@ -57,6 +81,9 @@ function handle_(p) {
       case 'setBook': return out_(setBook_(p));
       case 'submit': return out_(submit_(p));
       case 'rank': return out_(rank_(p));
+      case 'setName': return out_(setName_(p));
+      case 'read': return out_(read_(p));
+      case 'status': return out_(status_(p));
       default: return out_({ ok: true, today: today_() });
     }
   } catch (err) {
@@ -83,7 +110,7 @@ function members_() {
   var sh = SpreadsheetApp.getActive().getSheetByName('회원');
   var v = sh.getDataRange().getValues();
   var list = [];
-  for (var i = 1; i < v.length; i++) if (v[i][0] !== '') list.push({ row: i + 1, nick: String(v[i][0]), hash: String(v[i][1]), book: String(v[i][2]) });
+  for (var i = 1; i < v.length; i++) if (v[i][0] !== '') list.push({ row: i + 1, nick: String(v[i][0]), hash: String(v[i][1]), book: String(v[i][2]), name: String(v[i][4] || '') });
   return list;
 }
 
@@ -107,18 +134,19 @@ function signup_(p) {
   if (nick.length < 1 || nick.length > 10) throw new Error('별명은 1~10글자로 해 주세요.');
   if (!/^\d{4}$/.test(pin)) throw new Error('비밀번호는 숫자 4자리예요.');
   if (BOOKS.indexOf(p.book) < 0) throw new Error('핸드북을 골라 주세요.');
+  if (!cleanName_(p.name)) throw new Error('이름을 적어 주세요.');
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     if (findMember_(nick)) throw new Error('이미 있는 별명이에요. 다른 별명을 써 주세요.');
-    SpreadsheetApp.getActive().getSheetByName('회원').appendRow([nick, hash_(nick, pin), p.book, new Date()]);
+    SpreadsheetApp.getActive().getSheetByName('회원').appendRow([nick, hash_(nick, pin), p.book, new Date(), cleanName_(p.name)]);
   } finally { lock.releaseLock(); }
-  return { ok: true, nick: nick, book: p.book };
+  return { ok: true, nick: nick, book: p.book, name: cleanName_(p.name) };
 }
 
 function login_(p) {
   var m = auth_(p);
-  return { ok: true, nick: m.nick, book: m.book, today: today_() };
+  return { ok: true, nick: m.nick, book: m.book, name: m.name, today: today_() };
 }
 
 function setBook_(p) {
@@ -143,19 +171,23 @@ function records_() {
 function submit_(p) {
   var m = auth_(p);
   var today = today_();
-  if (p.date !== today) throw new Error('오늘 문제만 랭킹에 올릴 수 있어요.');
+  if (p.date !== today) throw new Error('오늘 문제만 기록돼요.');
   if (today < START_DATE || today > END_DATE) throw new Error('대회 준비 기간이 아니에요.');
   var correct = Math.round(Number(p.correct));
   if (!(correct >= 0 && correct <= 10)) throw new Error('점수 오류');
   var sec = Math.max(1, Math.round(Number(p.ms) / 1000));
-  var lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    var dup = records_().some(function (r) { return r.date === today && r.nick === m.nick; });
-    if (dup) return { ok: true, already: true };
-    SpreadsheetApp.getActive().getSheetByName('기록').appendRow([today, m.nick, p.book || m.book, correct * 10, correct, sec, new Date()]);
-  } finally { lock.releaseLock(); }
-  return { ok: true };
+  SpreadsheetApp.getActive().getSheetByName('기록').appendRow([today, m.nick, p.book || m.book, correct * 10, correct, sec, new Date()]);
+  return status_(p, m);
+}
+
+/* 하루에 여러 번 풀면 가장 좋은 기록(점수 높고, 같으면 빠른 것)만 */
+function bestByDay_(recs) {
+  var best = {};
+  recs.forEach(function (r) {
+    var k = r.date + '|' + r.nick, b = best[k];
+    if (!b || r.score > b.score || (r.score === b.score && r.sec < b.sec)) best[k] = r;
+  });
+  return Object.keys(best).map(function (k) { return best[k]; });
 }
 
 function addDays_(d, n) {
@@ -173,7 +205,7 @@ function weekRange_(d) {
 
 function rank_(p) {
   var date = p.date || today_();
-  var recs = records_();
+  var recs = bestByDay_(records_());
   var daily = recs.filter(function (r) { return r.date === date; })
     .map(function (r) { return { nick: r.nick, score: r.score, sec: r.sec }; })
     .sort(function (a, b) { return b.score - a.score || a.sec - b.sec; });
@@ -187,4 +219,61 @@ function rank_(p) {
   var weekly = Object.keys(agg).map(function (k) { return agg[k]; })
     .sort(function (a, b) { return b.score - a.score || a.sec - b.sec; });
   return { ok: true, date: date, today: today_(), week: wk, daily: daily, weekly: weekly };
+}
+
+/* ---------- 낭독 챌린지 ---------- */
+function cleanName_(s) { return String(s || '').replace(/[\\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20); }
+
+function setName_(p) {
+  var m = auth_(p);
+  var name = cleanName_(p.name);
+  if (!name) throw new Error('이름을 적어 주세요.');
+  SpreadsheetApp.getActive().getSheetByName('회원').getRange(m.row, 5).setValue(name);
+  return { ok: true, name: name };
+}
+
+function readRecords_(nick) {
+  var sh = SpreadsheetApp.getActive().getSheetByName('낭독');
+  var v = sh.getDataRange().getValues(), list = [];
+  for (var i = 1; i < v.length; i++) {
+    if (v[i][0] === '' || String(v[i][1]) !== nick) continue;
+    var d = v[i][0] instanceof Date ? Utilities.formatDate(v[i][0], 'Asia/Seoul', 'yyyy-MM-dd') : String(v[i][0]);
+    list.push({ date: d, scope: String(v[i][4]), file: String(v[i][5]) });
+  }
+  return list;
+}
+
+function read_(p) {
+  var m = auth_(p);
+  if (!m.name) throw new Error('먼저 이름을 적어 주세요.');
+  if (!p.data) throw new Error('녹음 파일이 없어요.');
+  var today = today_();
+  if (today > END_DATE) throw new Error('낭독 챌린지 기간이 끝났어요.');
+  var ext = String(p.ext || 'webm').replace(/[^a-z0-9]/gi, '').slice(0, 5) || 'webm';
+  var bytes = Utilities.base64Decode(p.data);
+  if (bytes.length > 30 * 1024 * 1024) throw new Error('파일이 너무 커요 (30MB까지).');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var folder = childFolder_(readRoot_(), m.name);
+    var base = m.name + '_낭독_' + today, name = base + '.' + ext, n = 2;
+    while (folder.getFilesByName(name).hasNext()) name = base + '_' + (n++) + '.' + ext;
+    var file = folder.createFile(Utilities.newBlob(bytes, p.mime || 'audio/' + ext, name));
+    SpreadsheetApp.getActive().getSheetByName('낭독').appendRow([
+      today, m.nick, m.name, p.book || m.book, String(p.scope || ''), name, file.getUrl(), Math.round(Number(p.sec) || 0), new Date()
+    ]);
+  } finally { lock.releaseLock(); }
+  return status_(p, m);
+}
+
+function status_(p, m) {
+  m = m || auth_(p);
+  var read = {}, quiz = {};
+  readRecords_(m.nick).forEach(function (r) { read[r.date] = (read[r.date] || 0) + 1; });
+  records_().forEach(function (r) {
+    if (r.nick !== m.nick) return;
+    var q = quiz[r.date] || (quiz[r.date] = { best: 0, tries: 0 });
+    q.tries++; if (r.score > q.best) q.best = r.score;
+  });
+  return { ok: true, today: today_(), name: m.name, read: read, quiz: quiz };
 }
