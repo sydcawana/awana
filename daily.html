@@ -213,9 +213,10 @@ h3 small{font-family:'Nanum Gothic'}
 .sd.today b{border-color:var(--sun);border-style:solid;color:var(--ink)}
 .sd.on b{border:0;background:var(--red);color:#fff;font-size:20px;transform:rotate(-8deg);box-shadow:inset 0 0 0 3px #f08a74}
 .sd.off b{border-style:solid;border-color:#f3ede2;background:#f7f2e8;color:#ddd3c2}
-.weeks{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.wk{font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;background:var(--paper);color:var(--ink2)}
-.wk.cur{outline:2px solid var(--sun)}
+.weeks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}
+@media (max-width:540px){.weeks{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.wk{display:flex;align-items:center;justify-content:center;min-width:0;min-height:28px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;border:2px solid transparent;border-radius:999px;padding:3px 2px;background:var(--paper);color:var(--ink2)}
+.wk.cur{border-color:var(--sun)}
 .wk.ok{background:var(--green2);color:var(--green)}
 .wk.miss{color:#c9bca4}
 .bigstamp{width:84px;height:84px;margin:6px auto;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:44px;transform:rotate(-10deg);box-shadow:inset 0 0 0 5px #f08a74;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
@@ -285,13 +286,13 @@ var END_DATE = '2027-01-16';
 var PLAN_SEED = 20261209;
 
 var BOOKS = [
+  { slug: 'hangglider', name: '스팍스 행글라이더', kind: 'sparks', file: 'sparks_hangglider', order: 'nt' },
+  { slug: 'wingrunner', name: '스팍스 윙러너', kind: 'sparks', file: 'sparks_wingrunner', order: 'all' },
+  { slug: 'skystormer', name: '스팍스 스카이스토머', kind: 'sparks', file: 'sparks_skystormer', order: 'all' },
   { slug: 'adventure1', name: 'T&T 어드벤처1', kind: 'tnt', file: 'tnt_adventure1', order: 'all' },
   { slug: 'adventure2', name: 'T&T 어드벤처2', kind: 'tnt', file: 'tnt_adventure2', order: null },
   { slug: 'challenge1', name: 'T&T 챌린지1', kind: 'tnt', file: 'tnt_challenge1', order: null },
-  { slug: 'challenge2', name: 'T&T 챌린지2', kind: 'tnt', file: 'tnt_challenge2', order: null },
-  { slug: 'hangglider', name: '스팍스 행글라이더', kind: 'sparks', file: 'sparks_hangglider', order: 'nt' },
-  { slug: 'wingrunner', name: '스팍스 윙러너', kind: 'sparks', file: 'sparks_wingrunner', order: 'all' },
-  { slug: 'skystormer', name: '스팍스 스카이스토머', kind: 'sparks', file: 'sparks_skystormer', order: 'all' }
+  { slug: 'challenge2', name: 'T&T 챌린지2', kind: 'tnt', file: 'tnt_challenge2', order: null }
 ];
 
 /* 하루 10문항 구성 (문항마다 10점) */
@@ -894,10 +895,10 @@ function showAuth(mode, msg, values) {
     '<div class="tabs"><button class="tab ' + (mode === 'signup' ? 'on' : '') + '" data-m="signup">처음이에요</button>' +
     '<button class="tab ' + (mode === 'login' ? 'on' : '') + '" data-m="login">가입했어요</button></div>' +
     '<form id="af">' +
-    '<label>이름<input name="nick" maxlength="10" autocomplete="off" placeholder="홍길동" required></label>' +
+    '<label>이름<input name="nick" maxlength="10" autocomplete="off" placeholder="어와나" required></label>' +
     '<label>비밀번호 (숫자 4자리)<input name="pin" type="password" inputmode="numeric" pattern="\\d{4}" maxlength="4" autocomplete="off" placeholder="••••" required></label>' +
     (mode === 'signup' ? '<label>출전 핸드북<select name="book" required><option value="">골라 주세요</option>' + bookOpts + '</select></label>' +
-      '<p class="hint">이름으로 로그인해요. 문제를 풀거나 낭독을 올리면 \'함께 말씀 공부하고 있어요\' 명단에 이름이 올라가요. 출전 핸드북은 가입 후 바꿀 수 없어요. 같은 이름의 친구가 있으면 홍길동2처럼 적어 주세요.</p>' : '') +
+      '<p class="hint">이름으로 로그인해요. 문제를 풀거나 낭독을 올리면 \'함께 말씀 공부하고 있어요\' 명단에 이름이 올라가요. 출전 핸드북은 가입 후 바꿀 수 없어요. 같은 이름의 친구가 있으면 어와나2처럼 적어 주세요.</p>' : '') +
     (msg ? '<p class="err">' + esc(msg) + '</p>' : '') +
     '<button class="btn big" type="submit">' + (mode === 'signup' ? '가입하고 시작하기' : '들어가기') + '</button>' +
     '</form></section>' +
