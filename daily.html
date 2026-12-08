@@ -9,8 +9,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --ink:#1a1a1a; --ink2:#5e5a4e; --paper:#fdf8e6; --card:#fff; --line:#ece2c2;
-  --sun:#ffd100; --sun2:#fff3b8; --black:#1a1a1a; --red:#e2553b; --red2:#fde6e1; --green:#2f9e6e; --green2:#dff3e9;
+  --ink:#1d2b4f; --ink2:#55617f; --paper:#fbf6ec; --card:#fff; --line:#eadfca;
+  --sun:#ffc43d; --sun2:#fff1c7; --red:#e2553b; --red2:#fde6e1; --green:#2f9e6e; --green2:#dff3e9;
   --sky:#3d7fd9; --sky2:#e3eefc; --plum:#8a5cc7; --plum2:#efe6fb; --soil:#8b5e3c;
 }
 *{box-sizing:border-box}
@@ -244,54 +244,23 @@ audio{width:100%;margin:6px 0}
 .sent{text-align:center}.sent b{font-family:Jua;font-weight:400;font-size:22px;color:var(--green)}
 @media (max-width:380px){.hole-cell{height:88px}.mole{font-size:13px}.prompt{font-size:18px}}
 
-/* ===== 어와나 색 (노랑 + 검정) ===== */
-body{background:var(--paper)}
-.top{background:var(--black);color:var(--sun);margin:0 -14px 6px;padding:16px 18px 18px;border-radius:0 0 24px 24px;align-items:center}
-.brand{font-size:23px}
-.logo{color:var(--sun);text-shadow:none}
-.eyebrow{background:var(--sun);color:var(--black);font-size:12px}
-.dday{background:var(--sun);color:var(--black)}
-.btn{background:var(--sun);color:var(--black);border:2.5px solid var(--black);box-shadow:0 4px 0 var(--black)}
-.btn:active{box-shadow:0 1px 0 var(--black)}
-.btn.big{background:var(--sun);border:3px solid var(--black);box-shadow:0 5px 0 var(--black)}
-.btn.soft{background:#fff;color:var(--black)}
-.btn.ghost{background:#fff;border:2.5px solid var(--black);box-shadow:0 3px 0 var(--black)}
-.seg button{border:2.5px solid var(--black)}
-.seg button.on{background:var(--sun);color:var(--black);box-shadow:0 4px 0 var(--black)}
-.tab.on{color:var(--black)}
-h3.step span{background:var(--sun);color:var(--black);border:2px solid var(--black)}
-.seg2 button.on{background:var(--sun);color:var(--black);box-shadow:0 0 0 2px var(--black)}
-.seg2 button.on em{color:var(--black)}
-.psum{background:var(--black)}
-.psum b{color:var(--sun)}.psum span{color:#d8d2bd}
-.chip.sel{background:var(--black);border-color:var(--black);color:var(--sun)}
-.score{color:var(--black)}
-.score small{color:var(--ink2)}
-.dots i.cur{background:var(--sun);box-shadow:0 0 0 1.5px var(--black)}
-.sd.on b{background:var(--sun);color:var(--black);box-shadow:inset 0 0 0 2.5px var(--black)}
-.sd.today b{border-color:var(--black)}
-.wk.cur{outline-color:var(--black)}
-.bigstamp{background:var(--sun);color:var(--black);box-shadow:inset 0 0 0 5px var(--black)}
-.bigstamp.rv{background:var(--sun);box-shadow:inset 0 0 0 5px var(--black)}
-.recbtn{border-color:var(--sun2)}
-.recbtn i{background:var(--red)}
-#recbar{background:var(--black);color:var(--sun)}
-#recbar .dot{background:var(--red)}
-#recbar button{background:var(--sun);color:var(--black)}
-#recbar.paused{background:#5e5a4e}
-.refbig{background:var(--black);color:var(--sun)}
-.timer i{background:var(--sun)}
-.ok-mark{background:var(--sun2)}
-.accbtn{border-color:var(--black);box-shadow:0 3px 0 var(--black)}
-.accbtn:active{box-shadow:0 1px 0 var(--black)}
-ul.board li.mine,ol.rank li.mine{background:var(--sun2)}
-.tile{border-color:var(--black);box-shadow:0 3px 0 var(--black)}
-.cat.c-order,.cat.c-extra{background:var(--sun2);color:#7a5c00}
-.chips.scopes .chip.sel{background:var(--black);border-color:var(--black);color:var(--sun)}
-.practice{border-color:var(--ink2)}
-.today.done .score{color:var(--black)}
-.card{box-shadow:0 2px 0 var(--line)}
-.auth input:focus,.auth select:focus{border-color:var(--black)}
+/* ===== 어와나 4색 (빨·파·초·노) 포인트, 바탕은 파스텔 ===== */
+.top{position:relative;padding-bottom:16px}
+.top::after{content:'';position:absolute;left:2px;right:2px;bottom:4px;height:5px;border-radius:9px;
+  background:linear-gradient(90deg,var(--red) 0 25%,var(--sky) 25% 50%,var(--green) 50% 75%,var(--sun) 75% 100%)}
+.seg button.on[data-tab=quiz]{background:var(--sky);border-color:var(--sky);color:#fff;box-shadow:0 3px 0 #2b63b3}
+.seg button.on[data-tab=read]{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 3px 0 #1f7650}
+.seg button[data-tab=quiz]{border-color:#bcd3f2;color:var(--sky)}
+.seg button[data-tab=read]{border-color:#bfe3cf;color:var(--green)}
+#scopepick h3.step span{background:var(--red)}
+#recbox h3.step span{background:var(--sky)}
+#scopebox h3.step span{background:var(--green)}
+.prow:nth-of-type(1) .seg2 button.on{background:var(--red);color:#fff;box-shadow:0 2px 0 #b83e27}
+.prow:nth-of-type(2) .seg2 button.on{background:var(--green);color:#fff;box-shadow:0 2px 0 #1f7650}
+.prow:nth-of-type(3) .seg2 button.on{background:var(--sky);color:#fff;box-shadow:0 2px 0 #2b63b3}
+.seg2 button.on em{color:#fff;opacity:.85}
+.psum b{color:var(--ink)}
+.dday{background:var(--sky)}
 </style>
 </head>
 <body>
