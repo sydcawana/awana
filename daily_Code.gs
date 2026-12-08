@@ -13,7 +13,7 @@
  *
  * [낭독 챌린지를 추가한 뒤] setup 을 한 번 더 실행해 드라이브 권한을 허용하고,
  *    [배포 관리] → 연필 → 버전: 새 버전 으로 다시 배포하세요. (URL은 그대로)
- *    녹음 파일은 내 드라이브 '어와나 낭독 챌린지' 폴더 › 아이 실명 폴더에 쌓입니다.
+ *    녹음 파일은 READ_ROOT_ID 폴더 › 아이 이름 폴더(없으면 새로 만듦)에 쌓입니다.
  *
  * 비밀번호를 잊은 아이: '회원' 탭에서 그 줄을 지우면 같은 별명으로 다시 가입할 수 있습니다.
  */
@@ -23,7 +23,8 @@ var END_DATE = '2027-01-16';
 var SALT = 'awana-daily-2026';
 var BOOKS = ['adventure1', 'adventure2', 'challenge1', 'challenge2', 'hangglider', 'wingrunner', 'skystormer'];
 
-var READ_ROOT = '어와나 낭독 챌린지';
+/* 낭독 녹음을 모으는 드라이브 폴더 (이 안에 아이 이름 폴더가 생김) */
+var READ_ROOT_ID = '1ZqvC5oj8dT8ZXJ-6zNU509RjpVGRDTBv';
 
 function setup() {
   var ss = SpreadsheetApp.getActive();
@@ -31,17 +32,11 @@ function setup() {
   if (mem.getRange(1, 5).getValue() === '') mem.getRange(1, 5).setValue('실명').setFontWeight('bold');
   ensureSheet_(ss, '기록', ['날짜', '별명', '핸드북', '점수', '맞힌 수', '걸린 시간(초)', '제출 시각']);
   ensureSheet_(ss, '낭독', ['날짜', '별명', '실명', '핸드북', '범위', '파일 이름', '파일 링크', '길이(초)', '제출 시각']);
-  readRoot_(); // 드라이브 권한 요청 + 폴더 만들기
+  readRoot_().getName(); // 드라이브 권한 요청 + 폴더 접근 확인
 }
 
 function readRoot_() {
-  var props = PropertiesService.getScriptProperties();
-  var id = props.getProperty('READ_ROOT_ID');
-  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
-  var it = DriveApp.getFoldersByName(READ_ROOT);
-  var f = it.hasNext() ? it.next() : DriveApp.createFolder(READ_ROOT);
-  props.setProperty('READ_ROOT_ID', f.getId());
-  return f;
+  return DriveApp.getFolderById(READ_ROOT_ID);
 }
 
 function childFolder_(parent, name) {
