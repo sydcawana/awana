@@ -16,6 +16,8 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--paper);color:var(--ink);font-family:'Nanum Gothic',system-ui,sans-serif;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default}
+[data-tab]:disabled, [data-scope]:disabled, [data-level]:disabled, [data-only]:disabled, [data-known]:disabled, #chbook:disabled, #logout:disabled{opacity:.55}
 #app{max-width:560px;margin:0 auto;padding:0 14px 40px}
 .top{display:flex;align-items:flex-end;justify-content:space-between;padding:16px 2px 10px}
 .brand{font-family:Jua,sans-serif;font-size:21px;line-height:1.25;letter-spacing:-.2px}
@@ -843,6 +845,7 @@ function mergeStatus(j) {
   if (j.review) st.review = j.review;
   saveStatus(st);
 }
+function quizParticipation(st, d) { return !!(st.quiz[d] && st.quiz[d].tries > 0); }
 function quizStamp(st, d) { return !!(st.quiz[d] && st.quiz[d].best >= 100); }
 function readStamp(st, d) { return !!st.read[d]; }
 
@@ -876,7 +879,7 @@ function accountsHtml() {
   }).join('') + '</div></section>';
 }
 
-function showAuth(mode, msg) {
+function showAuth(mode, msg, values) {
   S.screen = 'auth';
   mode = mode || 'signup';
   var bookOpts = BOOKS.map(function (b) { return '<option value="' + b.slug + '">' + esc(b.name) + '</option>'; }).join('');
@@ -887,14 +890,19 @@ function showAuth(mode, msg) {
     '<button class="tab ' + (mode === 'login' ? 'on' : '') + '" data-m="login">가입했어요</button></div>' +
     '<form id="af">' +
     '<label>이름<input name="nick" maxlength="10" autocomplete="off" placeholder="홍길동" required></label>' +
-    '<label>비밀번호 (숫자 4자리)<input name="pin" inputmode="numeric" pattern="\\d{4}" maxlength="4" autocomplete="off" placeholder="••••" required></label>' +
+    '<label>비밀번호 (숫자 4자리)<input name="pin" type="password" inputmode="numeric" pattern="\\d{4}" maxlength="4" autocomplete="off" placeholder="••••" required></label>' +
     (mode === 'signup' ? '<label>내 핸드북<select name="book" required><option value="">골라 주세요</option>' + bookOpts + '</select></label>' +
-      '<p class="hint">이름으로 로그인해요. 문제를 풀거나 낭독을 올리면 \'오늘 제출!\' 명단에 이름이 올라가요. 같은 이름의 친구가 있으면 홍길동2처럼 적어 주세요.</p>' : '') +
+      '<p class="hint">이름으로 로그인해요. 문제를 풀거나 낭독을 올리면 \'함께 말씀 공부하고 있어요\' 명단에 이름이 올라가요. 같은 이름의 친구가 있으면 홍길동2처럼 적어 주세요.</p>' : '') +
     (msg ? '<p class="err">' + esc(msg) + '</p>' : '') +
     '<button class="btn big" type="submit">' + (mode === 'signup' ? '가입하고 시작하기' : '들어가기') + '</button>' +
     '</form></section>' +
     (API_URL ? '' : '<p class="note">아직 서버(구글 시트)가 연결되지 않아, 이 기기에서만 연습할 수 있어요.</p>')
   );
+  if (values) {
+    var form = document.getElementById('af');
+    form.nick.value = values.nick; form.pin.value = values.pin;
+    if (form.book) form.book.value = values.book || '';
+  }
   $app.querySelectorAll('.tab').forEach(function (t) { t.onclick = function () { showAuth(t.dataset.m); }; });
   $app.querySelectorAll('[data-acc]').forEach(function (b) {
     b.onclick = function () { var u = accounts()[+b.dataset.acc]; if (u) enterAs(u); };
@@ -908,13 +916,13 @@ function showAuth(mode, msg) {
   document.getElementById('af').onsubmit = function (e) {
     e.preventDefault();
     var f = e.target, nick = f.nick.value.trim(), pin = f.pin.value.trim(), book = f.book ? f.book.value : null;
-    if (!/^\d{4}$/.test(pin)) return showAuth(mode, '비밀번호는 숫자 4자리예요.');
-    var btn = f.querySelector('button'); btn.disabled = true; btn.textContent = '잠깐만요…';
+    if (!/^\d{4}$/.test(pin)) return showAuth(mode, '비밀번호는 숫자 4자리예요.', {nick:nick,pin:pin,book:book});
+    var btn = f.querySelector('button'); $app.querySelectorAll('button, input, select').forEach(function(el) { el.disabled = true; }); btn.textContent = '잠깐만요…';
     var done = enterAs;
     if (!API_URL) return done({ nick: nick, pin: pin, book: book || 'adventure1', local: true });
     api({ action: mode, nick: nick, pin: pin, book: book })
       .then(function (j) { done({ nick: j.nick, pin: pin, book: j.book }); })
-      .catch(function (err) { showAuth(mode, err.message); });
+      .catch(function (err) { showAuth(mode, err.message, {nick:nick,pin:pin,book:book}); });
   };
 }
 
@@ -927,14 +935,14 @@ function weeks() {
 function weekGoal(w) { return Math.min(STAMP_GOAL, dayDiff(w[0], w[1]) + 1); }
 function stampCard(kind) {
   var st = localStatus(), today = kstToday();
-  var has = kind === 'quiz' ? quizStamp : readStamp;
+  var has = kind === 'quiz' ? quizParticipation : readStamp;
   var cur = weekRange(today < START_DATE ? START_DATE : (today > END_DATE ? END_DATE : today));
   var sun = addDays(cur[0], -new Date(Date.parse(cur[0] + 'T00:00:00Z')).getUTCDay());
   var cells = '', got = 0;
   for (var i = 0; i < 7; i++) {
     var d = addDays(sun, i), inRange = d >= cur[0] && d <= cur[1], on = inRange && has(st, d);
     if (on) got++;
-    cells += '<div class="sd ' + (inRange ? '' : 'off ') + (on ? 'on ' : '') + (d === today ? 'today' : '') + '"><span>' + '일월화수목금토'[i] + '</span><b>' + (on ? '★' : fmtShort(d).split('/')[1]) + '</b></div>';
+    cells += '<div class="sd ' + (inRange ? '' : 'off ') + (on ? 'on ' : '') + (d === today ? 'today' : '') + '"><span>' + '일월화수목금토'[i] + '</span><b>' + (on ? (kind === 'quiz' && !quizStamp(st, d) ? '✓' : '★') : fmtShort(d).split('/')[1]) + '</b></div>';
   }
   var goal = weekGoal(cur), done = got >= goal;
   var all = weeks().map(function (w, k) {
@@ -944,7 +952,7 @@ function stampCard(kind) {
   }).join('');
   return '<div class="stamps"><div class="shead"><b>' + (kind === 'quiz' ? '퀴즈' : '낭독') + ' 스탬프 · 이번 주</b><span class="' + (done ? 'done' : '') + '">' + (done ? '이번 주 완료! 🎉' : got + ' / ' + goal) + '</span></div>' +
     '<div class="sgrid">' + cells + '</div><div class="weeks">' + all + '</div>' +
-    '<p class="hint">' + (kind === 'quiz' ? '오늘 문제를 <b>100점</b>으로 끝내면 스탬프!' : '오늘 낭독을 올리면 스탬프!') +
+    '<p class="hint">' + (kind === 'quiz' ? '10문제 완료 ✓ · 100점 달성 ★.' : '오늘 낭독을 올리면 스탬프!') +
     ' 일~토 중 ' + STAMP_GOAL + '일 모으면 그 주 완료' + (cur[0] === START_DATE ? ' (첫 주는 ' + goal + '일)' : '') + '</p></div>';
 }
 
@@ -957,8 +965,8 @@ function showHome() {
   var hello = '<section class="hello"><div><b>' + esc(u.nick) + '</b>님, 반가워요!</div>' +
     '<div class="me"><span>' + esc(bookOf(u.book).name) + '</span> <button class="link" id="chbook">바꾸기</button> · <button class="link" id="logout">다른 이름</button></div></section>';
   frame(hello + nav + '<div id="pane"></div>');
-  $app.querySelectorAll('[data-tab]').forEach(function (x) { x.onclick = function () { if (R && R.state === 'recording') return; S.tab = x.dataset.tab; showHome(); }; });
-  document.getElementById('logout').onclick = function () { { forget('awq-user'); S.user = null; S.status = null; S.board = null; showAuth(accounts().length ? 'login' : 'signup'); } };
+  $app.querySelectorAll('[data-tab]').forEach(function (x) { x.onclick = function () { if (recLocked()) return; S.tab = x.dataset.tab; showHome(); }; });
+  document.getElementById('logout').onclick = function () { if (recLocked()) return; resetRec(); forget('awq-user'); S.user = null; S.status = null; S.board = null; showAuth(accounts().length ? 'login' : 'signup'); };
   document.getElementById('chbook').onclick = changeBook;
   renderPane();
   if (!S.status && online() && !S.statusLoading) refreshStatus();
@@ -967,12 +975,14 @@ function renderPane() { if (S.screen === 'home') (S.tab === 'quiz' ? renderQuizP
 
 function refreshStatus() {
   S.statusLoading = true;
-  api(authBody({ action: 'status' })).then(function (j) { S.status = j; mergeStatus(j); })
+  var user = S.user;
+  api(authBody({ action: 'status' })).then(function (j) { if (S.user === user) { S.status = j; mergeStatus(j); } })
     .catch(function () {})
     .then(function () { S.statusLoading = false; if (!(R && R.state !== 'idle')) renderPane(); });
 }
 
 function changeBook() {
+  if (recLocked()) return; resetRec();
   var u = S.user;
   var list = BOOKS.map(function (b, i) { return (i + 1) + '. ' + b.name; }).join('\n');
   var a = prompt('핸드북 번호를 적어 주세요.\n' + list);
@@ -998,15 +1008,15 @@ function renderQuizPane() {
   } else {
     var perfect = me && me.best >= 100;
     todayHtml = '<div class="today ' + (perfect ? 'done' : '') + '"><div class="tlabel">' + fmtDate(today) + ' · ' + dn + '일째 / ' + TOTAL_DAYS + '</div>' +
-      (me ? '<div class="score">' + me.best + '<small>점</small></div><p>' + (perfect ? '100점 달성! 오늘 스탬프 ★' : '오늘 최고 점수 · ' + me.tries + '번 도전. 100점이면 스탬프!') + '</p>'
+      (me ? '<div class="score">' + me.best + '<small>점</small></div><p>' + (perfect ? '100점 달성! 오늘 스탬프 ★' : '오늘의 도전 완료 ✓ · ' + me.tries + '번 도전. 만점은 ★!') + '</p>'
         : '<p>단어 · 출처 · ' + (b.kind === 'sparks' ? '성경 · 암송 · 성경실화' : (b.order ? '성경 · 암송 · 질문과 답' : '암송 · 질문과 답')) + ' 10문제</p>') +
       '<button class="btn big ' + (perfect ? 'soft' : '') + '" data-play="' + today + '">' + (me ? (perfect ? '한 번 더 풀기' : '다시 도전하기') : '오늘 문제 풀기') + '</button>' +
-      (me ? '' : '<p class="hint">몇 번이든 다시 풀 수 있어요. 100점이면 스탬프!</p>') + '</div>';
+      (me ? '' : '<p class="hint">10문제를 풀면 참여 ✓, 만점이면 ★!</p>') + '</div>';
   }
   var past = [];
   for (var i = Math.min(dn - 1, TOTAL_DAYS); i >= 1; i--) {
-    var d = addDays(START_DATE, i - 1), ok = quizStamp(st, d);
-    past.push('<button class="chip ' + (ok ? 'ok' : '') + '" data-play="' + d + '">' + fmtShort(d) + (ok ? ' ★' : '') + '</button>');
+    var d = addDays(START_DATE, i - 1), ok = quizParticipation(st, d);
+    past.push('<button class="chip ' + (ok ? 'ok' : '') + '" data-play="' + d + '">' + fmtShort(d) + (ok ? (quizStamp(st, d) ? ' ★' : ' ✓') : '') + '</button>');
   }
   pane.innerHTML = '<section class="card">' + todayHtml + '</section>' +
     '<section class="card">' + stampCard('quiz') + '</section>' +
@@ -1017,25 +1027,26 @@ function renderQuizPane() {
 }
 
 function boardCard() {
-  return '<section class="card"><h3>오늘 제출! <small>' + fmtDate(kstToday()) + '</small></h3><div id="board">' + boardHtml() + '</div></section>';
+  return '<section class="card"><h3>함께 말씀 공부하고 있어요 <small>' + fmtDate(kstToday()) + '</small></h3><div id="board">' + boardHtml() + '</div></section>';
 }
 function boardHtml() {
   if (!API_URL) return '<p class="muted">서버가 연결되면 오늘 제출한 친구들이 여기에 보여요.</p>';
   var B = S.board;
   if (!B) return '<p class="muted">불러오는 중…</p>';
   if (B.error) return '<p class="muted">' + esc(B.error) + '</p>';
-  if (!B.list) return '<p class="muted">서버(앱스 스크립트)를 새 버전으로 배포하면 명단이 보여요.</p>';
-  if (!B.list.length) return '<p class="muted">아직 아무도 없어요. 첫 번째로 제출해 보세요!</p>';
-  return '<ul class="board">' + B.list.map(function (w) {
-    return '<li class="' + (w.nick === S.user.nick ? 'mine' : '') + '"><b>' + esc(w.nick) + '</b>' +
-      (w.quiz !== null ? '<span class="tag q' + (w.quiz >= 100 ? ' full' : '') + '">🧩 ' + (w.quiz >= 100 ? '100점 ★' : '퀴즈') + '</span>' : '') +
-      (w.read ? '<span class="tag r">🎙️ 낭독</span>' : '') + '</li>';
-  }).join('') + '</ul><p class="hint">' + B.list.length + '명 제출</p>';
+  if (!B.activities) return '<p class="muted">활동 소식을 준비하고 있어요.</p>';
+  if (!B.activities.length) return '<p class="muted">오늘 첫 말씀 공부를 시작해 볼까요?</p>';
+  return '<p class="hint">오늘 ' + Number(B.count) + '명의 친구가 참여했어요!</p><ul class="board">' +
+    B.activities.slice(0, 5).map(function (w) {
+      var label = w.kind === 'read' ? '🎙️ 낭독' : '🧩 퀴즈';
+      return '<li><span class="tag">' + esc(w.time) + '</span><b>' + esc(w.nick) + ' 친구가 ' + label + '를 완료했어요!</b></li>';
+    }).join('') + '</ul>';
+
 }
 function refreshBoard() {
   if (!API_URL) return;
   S.boardLoading = true;
-  api({ action: 'board', date: kstToday() })
+  api(authBody({ action: 'board', date: kstToday() }))
     .then(function (j) { S.board = j; })
     .catch(function (e) { S.board = { error: '명단을 못 불러왔어요: ' + e.message }; })
     .then(function () { S.boardLoading = false; var el = document.getElementById('board'); if (el) el.innerHTML = boardHtml(); });
@@ -1043,6 +1054,10 @@ function refreshBoard() {
 
 /* ----- 낭독 칸 ----- */
 var R = null; // 녹음 상태
+function recLocked() { return !!(R && ['starting','recording','ready','uploading'].indexOf(R.state) >= 0); }
+function syncRecLock() {
+  $app.querySelectorAll('[data-tab], #chbook, #logout, [data-only], [data-level], [data-scope], [data-known]').forEach(function(el) { el.disabled = recLocked(); });
+}
 function renderReadPane() {
   var pane = document.getElementById('pane'); if (!pane) return;
   var u = S.user, today = kstToday(), st = localStatus();
@@ -1144,13 +1159,13 @@ function renderScript() {
       '<div class="psum"><b>' + esc(scopeLabel()) + '</b><span>말씀 ' + (S.onlyUnknown ? unknown : total) + '개</span></div>' +
       (L ? '<p class="hint center0">빈칸(출처 포함)을 누르면 살짝 보여요. 다시 누르면 가려져요.</p>' : '');
     pickBox.querySelectorAll('[data-only]').forEach(function (c) {
-      c.onclick = function () { if (R && R.state === 'recording') return; S.onlyUnknown = c.dataset.only === '1'; renderScript(); refreshRecLabel(); };
+      c.onclick = function () { if (recLocked()) return; S.onlyUnknown = c.dataset.only === '1'; renderScript(); refreshRecLabel(); };
     });
     pickBox.querySelectorAll('[data-level]').forEach(function (c) {
-      c.onclick = function () { if (R && R.state === 'recording') return; S.level = +c.dataset.level; renderScript(); refreshRecLabel(); };
+      c.onclick = function () { if (recLocked()) return; S.level = +c.dataset.level; renderScript(); refreshRecLabel(); };
     });
     pickBox.querySelectorAll('[data-scope]').forEach(function (c) {
-      c.onclick = function () { if (R && R.state === 'recording') return; S.scope = c.dataset.scope; renderScript(); refreshRecLabel(); };
+      c.onclick = function () { if (recLocked()) return; S.scope = c.dataset.scope; renderScript(); refreshRecLabel(); };
     });
   }
   box.innerHTML = '<h3 class="step"><span>3</span>읽을 말씀</h3>' +
@@ -1160,10 +1175,12 @@ function renderScript() {
     (bank.book.kind === 'tnt' ? ' 대질문과 답도 함께 읽어요.' : '') + '</p><div class="script">' + text + '</div>';
   box.querySelectorAll('.bl').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); b.classList.toggle('show'); }; });
   box.querySelectorAll('[data-only]').forEach(function (c) {
-    c.onclick = function () { if (R && R.state === 'recording') return; S.onlyUnknown = c.dataset.only === '1'; renderScript(); refreshRecLabel(); };
+    c.onclick = function () { if (recLocked()) return; S.onlyUnknown = c.dataset.only === '1'; renderScript(); refreshRecLabel(); };
   });
+  syncRecLock();
   box.querySelectorAll('[data-known]').forEach(function (b) {
     b.onclick = function () {
+      if (recLocked()) return;
       var sc = document.querySelector('.script'), top = sc ? sc.scrollTop : 0;
       setKnown(b.dataset.known, !known()[b.dataset.known]); renderScript(); refreshRecLabel();
       var sc2 = document.querySelector('.script'); if (sc2) sc2.scrollTop = top;
@@ -1201,7 +1218,9 @@ function renderRecorder(msg) {
   var box = document.getElementById('recbox'); if (!box) return;
   R = R || { state: 'idle' };
   var h = '<h3 class="step"><span>2</span>녹음하기 <small id="recscope">범위: ' + esc(scopeLabel()) + '</small></h3>';
-  if (R.state === 'idle') {
+  if (R.state === 'starting') {
+    h += '<p class="muted">마이크 연결 중…</p>';
+  } else if (R.state === 'idle') {
     h += '<div class="rec"><button class="recbtn" id="recstart" aria-label="녹음 시작"><i></i></button><p>버튼을 누르면 녹음이 시작돼요</p></div>' +
       '<label class="filebtn">📁 휴대폰에 녹음한 파일 올리기<input type="file" id="recfile" accept="audio/*,.m4a,.mp3,.wav,.aac,.webm"></label>';
   } else if (R.state === 'recording') {
@@ -1216,9 +1235,10 @@ function renderRecorder(msg) {
   } else if (R.state === 'sent') {
     h += '<div class="sent"><div class="bigstamp">★</div><b>제출 완료! 오늘 스탬프 ★</b><p>선생님께 잘 전달됐어요.</p></div><button class="btn ghost wide" id="recagain">하나 더 올리기</button>';
   }
+  if (recLocked()) h += '<p class="hint">제출하거나 다시 녹음하기 전에는 범위와 단계를 바꿀 수 없어요.</p>';
   if (msg) h += '<p class="err">' + esc(msg) + '</p>';
   if (!online()) h += '<p class="note">서버가 연결되지 않아 제출은 할 수 없어요.</p>';
-  box.innerHTML = h;
+  box.innerHTML = h; syncRecLock();
   var $ = function (id) { return document.getElementById(id); };
   if ($('recstart')) $('recstart').onclick = startRec;
   if ($('recstop')) $('recstop').onclick = function () { if (R.mr && R.mr.state !== 'inactive') R.mr.stop(); };
@@ -1268,6 +1288,7 @@ function showRecBar(on) {
 }
 function resetRec() {
   showRecBar(false);
+  if (R && R.tick) clearInterval(R.tick);
   if (R && R.url) URL.revokeObjectURL(R.url);
   if (R && R.stream) R.stream.getTracks().forEach(function (t) { t.stop(); });
   R = { state: 'idle' };
@@ -1277,11 +1298,14 @@ function setReady(blob, mime, fname, label, sec) {
   R.url = URL.createObjectURL(blob); R.label = label; R.sec = sec; renderRecorder();
 }
 function startRec() {
+  if (recLocked()) return;
+  if (!S.readBank || S.readBank.book.slug !== S.user.book) return renderRecorder('말씀을 불러온 뒤 녹음해 주세요.');
   var mime = pickMime();
   if (mime === null || !navigator.mediaDevices) return renderRecorder('이 브라우저는 녹음이 안 돼요. 휴대폰 녹음 앱으로 녹음해서 파일로 올려 주세요.');
+  R.state = 'starting'; renderRecorder();
   navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
     var opt = { audioBitsPerSecond: 48000 }; if (mime) opt.mimeType = mime;
-    var mr = new MediaRecorder(stream, opt), chunks = [];
+    var mr; try { mr = new MediaRecorder(stream, opt); } catch (e) { stream.getTracks().forEach(function(t){t.stop();}); throw e; } var chunks = [];
     R = { state: 'recording', mr: mr, stream: stream, t0: Date.now() };
     mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
     mr.onstop = function () {
@@ -1302,7 +1326,7 @@ function startRec() {
       var bt = document.getElementById('recbartime'); if (bt) bt.textContent = tx;
       if (s >= 20 * 60 && mr.state !== 'inactive') mr.stop(); // 20분이면 자동으로 멈춤
     }, 500);
-  }).catch(function () { renderRecorder('마이크를 쓸 수 없어요. 브라우저에서 마이크 권한을 허용해 주세요.'); });
+  }).catch(function () { resetRec(); renderRecorder('마이크를 쓸 수 없어요. 브라우저에서 마이크 권한을 허용해 주세요.'); });
 }
 function sendRec() {
   if (!online()) return renderRecorder('서버가 연결되지 않았어요.');
@@ -1623,7 +1647,7 @@ function finish() {
     q0.tries++; if (score > q0.best) q0.best = score; st.quiz[Q.date] = q0; saveStatus(st);
     status = online() ? '<p id="sendst" class="muted">기록을 올리는 중…</p>' : '<p class="muted">서버가 연결되지 않아 이 기기에만 기록했어요.</p>';
   } else status = '<p class="muted">연습이라 기록되지 않아요.</p>';
-  var stamp = Q.official && score === 100;
+  var stamp = Q.official;
   var list = Q.quiz.questions.map(function (q, k) {
     return '<li class="' + (Q.ok[k] ? 'g' : 'r') + '"><span>' + (Q.ok[k] ? '○' : '×') + '</span><em>' + esc(q.cat) + '</em> ' +
       esc(q.ref ? q.ref + (q.type === 'mole' ? '' : ' — ' + { blank: '빈칸', tail: '이어지는 말씀', arrange: '순서 맞추기' }[q.type]) :
@@ -1631,7 +1655,7 @@ function finish() {
   }).join('');
   var cheer = correct === 10 ? '만점! 최고예요!' : correct >= 8 ? '아주 잘했어요! 100점까지 조금만 더!' : correct >= 5 ? '좋아요, 다시 도전해 봐요!' : '틀린 문제를 한 번 더 읽고 다시 도전!';
   frame('<section class="card result"><div class="tlabel">' + fmtDate(Q.date) + ' · ' + Q.quiz.day + '일째</div>' +
-    (stamp ? '<div class="bigstamp">★</div><p class="cheer">오늘 스탬프 획득!</p>' : '') +
+    (stamp ? '<div class="bigstamp">' + (score === 100 ? '★' : '✓') + '</div><p class="cheer">' + (score === 100 ? '만점 스탬프 획득!' : '오늘의 도전 완료!') + '</p>' : '') +
     '<div class="score">' + score + '<small>점</small></div><p class="cheer">' + cheer + '</p>' +
     '<p>' + correct + '문제 맞힘 · ' + fmtSec(ms / 1000) + '</p>' + status +
     '<ul class="review">' + list + '</ul>' +
@@ -1645,9 +1669,28 @@ function finish() {
     startRedo(Q.quiz.questions.map(function (_, k) { return k; }).filter(function (k) { return !Q.ok[k]; }));
   };
   if (Q.official && online()) {
-    api(authBody({ action: 'submit', book: S.user.book, date: Q.date, correct: correct, ms: ms, wrong: Q.wrongKs || [] }))
-      .then(function (j) { mergeStatus(j); S.board = null; var el = document.getElementById('sendst'); if (el) el.textContent = '기록했어요!'; })
-      .catch(function (e) { var el = document.getElementById('sendst'); if (el) el.textContent = '기록하지 못했어요: ' + e.message; });
+    var payload = authBody({ action: 'submit', book: S.user.book, date: Q.date, correct: correct, ms: ms, wrong: Q.wrongKs || [],
+      requestId: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) });
+    var send = function () {
+      var el = document.getElementById('sendst');
+      if (!el) return;
+      var buttons = $app.querySelectorAll('#home, #again, #redo');
+      buttons.forEach(function(b) { b.disabled = true; });
+      el.textContent = '기록을 올리는 중…';
+      api(payload).then(function (j) {
+        if (!j.quiz) throw new Error('서버를 새 버전으로 배포해 주세요.');
+        mergeStatus(j); S.board = null; el.textContent = '기록했어요!';
+        buttons.forEach(function(b) { b.disabled = false; });
+      }).catch(function (e) {
+        el.textContent = '기록하지 못했어요: ' + e.message + ' ';
+        var retry = document.createElement('button'); retry.className = 'btn ghost'; retry.textContent = '다시 전송'; retry.onclick = send;
+        el.appendChild(retry);
+        var leave = document.createElement('button'); leave.className = 'link'; leave.textContent = '나중에 다시 풀기';
+        leave.onclick = function() { if (confirm('서버에 기록되지 않았어요. 결과 화면을 나갈까요?')) showHome(); };
+        el.appendChild(leave);
+      });
+    };
+    send();
   }
 }
 
