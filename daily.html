@@ -937,7 +937,14 @@ function weeks() {
   while (d <= END_DATE) { var w = weekRange(d); list.push(w); d = addDays(w[1], 1); }
   return list;
 }
-function weekGoal(w) { return Math.min(STAMP_GOAL, dayDiff(w[0], w[1]) + 1); }
+function stampDay(kind, d) {
+  return kind !== 'quiz' || new Date(Date.parse(d + 'T00:00:00Z')).getUTCDay() !== 0;
+}
+function weekGoal(w, kind) {
+  var n = 0;
+  for (var d = w[0]; d <= w[1]; d = addDays(d, 1)) if (stampDay(kind, d)) n++;
+  return Math.min(kind === 'quiz' ? 6 : STAMP_GOAL, n);
+}
 function stampCard(kind) {
   var st = localStatus(), today = kstToday();
   var has = kind === 'quiz' ? quizParticipation : readStamp;
@@ -945,20 +952,20 @@ function stampCard(kind) {
   var sun = addDays(cur[0], -new Date(Date.parse(cur[0] + 'T00:00:00Z')).getUTCDay());
   var cells = '', got = 0;
   for (var i = 0; i < 7; i++) {
-    var d = addDays(sun, i), inRange = d >= cur[0] && d <= cur[1], on = inRange && has(st, d);
+    var d = addDays(sun, i), inRange = d >= cur[0] && d <= cur[1] && stampDay(kind, d), on = inRange && has(st, d);
     if (on) got++;
-    cells += '<div class="sd ' + (inRange ? '' : 'off ') + (on ? 'on ' : '') + (d === today ? 'today' : '') + '"><span>' + '일월화수목금토'[i] + '</span><b>' + (on ? (kind === 'quiz' && !quizStamp(st, d) ? '✓' : '★') : fmtShort(d).split('/')[1]) + '</b></div>';
+    cells += '<div class="sd ' + (inRange ? '' : 'off ') + (on ? 'on ' : '') + (d === today ? 'today' : '') + '"><span>' + '일월화수목금토'[i] + '</span><b>' + (on ? (kind === 'quiz' && !quizStamp(st, d) ? '✓' : '★') : (kind === 'quiz' && i === 0 ? '—' : fmtShort(d).split('/')[1])) + '</b></div>';
   }
-  var goal = weekGoal(cur), done = got >= goal;
+  var goal = weekGoal(cur, kind), done = got >= goal;
   var all = weeks().map(function (w, k) {
-    var n = 0; for (var d2 = w[0]; d2 <= w[1]; d2 = addDays(d2, 1)) if (has(st, d2)) n++;
-    var g = weekGoal(w), past = w[1] < today, ok = n >= g;
+    var n = 0; for (var d2 = w[0]; d2 <= w[1]; d2 = addDays(d2, 1)) if (stampDay(kind, d2) && has(st, d2)) n++;
+    var g = weekGoal(w, kind), past = w[1] < today, ok = n >= g;
     return '<span class="wk ' + (ok ? 'ok' : (past ? 'miss' : '')) + (w[0] === cur[0] ? ' cur' : '') + '" title="' + fmtShort(w[0]) + '~' + fmtShort(w[1]) + '">' + (k + 1) + '주' + (ok ? ' ✓' : ' ' + n + '/' + g) + '</span>';
   }).join('');
   return '<div class="stamps"><div class="shead"><b>' + (kind === 'quiz' ? '퀴즈' : '낭독') + ' 스탬프 · 이번 주</b><span class="' + (done ? 'done' : '') + '">' + (done ? '이번 주 완료! 🎉' : got + ' / ' + goal) + '</span></div>' +
     '<div class="sgrid">' + cells + '</div><div class="weeks">' + all + '</div>' +
     '<p class="hint">' + (kind === 'quiz' ? '10문제 완료 ✓ · 100점 달성 ★.' : '오늘 낭독을 올리면 스탬프!') +
-    ' 일~토 중 ' + STAMP_GOAL + '일 모으면 그 주 완료' + (cur[0] === START_DATE ? ' (첫 주는 ' + goal + '일)' : '') + '</p></div>';
+    (kind === 'quiz' ? ' 월~토 6일 모으면 그 주 완료 (주일 제외)' : ' 일~토 중 ' + STAMP_GOAL + '일 모으면 그 주 완료') + (cur[0] === START_DATE ? ' (첫 주는 ' + goal + '일)' : '') + '</p></div>';
 }
 
 /* ---------- 홈 ---------- */
@@ -1073,8 +1080,9 @@ function known() { return store(knownKey()) || {}; }
 function setKnown(id, on) { var k = known(); if (on) k[id] = 1; else delete k[id]; store(knownKey(), k); }
 
 /* 괄호 단계: 0 읽기, 1 핵심단어, 2 1/3, 3 절반, 4 첫 낱말만. 빈칸 위치는 날짜마다 바뀜 */
-var LEVELS = ['읽기', '1단계', '2단계', '3단계', '4단계'];
+var LEVELS = ['읽기', '1단계', '2단계', '3단계', '4단계', '출처만'];
 function blankPlan(v, level, date) {
+  if (level === 5) return { words: {}, ref: true };
   var r = rng(hashStr(date + '|' + v.id + '|' + level));
   var n = v.tokens.length, set = {};
   if (level === 4) { for (var i = 1; i < n; i++) set[i] = 1; }
@@ -1112,7 +1120,7 @@ function renderScript() {
       /* 질문·답은 남은 말씀이 있으면 항상 맨 위에 */
       var L = S.level || 0, day = kstToday();
       var head = g.head ? '<p class="ans"><span class="anslabel">답 ' + esc(g.an) + '</span>' +
-        (L >= 3 && g.a ? blankSpan(g.a) : esc(g.a)) + '</p>' : '';
+        (L >= 3 && L <= 4 && g.a ? blankSpan(g.a) : esc(g.a)) + '</p>' : '';
       return '<div class="readgroup">' + head + vs.map(function (v) {
         var on = !!K[v.id];
         var body = esc(v.text), cite = esc(v.ref);
@@ -1147,10 +1155,10 @@ function renderScript() {
         { label: '전부 <em>' + total + '</em>', on: !S.onlyUnknown, attr: 'data-only="0"' },
         { label: '모르는 것만 <em>' + unknown + '</em>', on: !!S.onlyUnknown, attr: 'data-only="1"' }]) + '</div>' +
       '<div class="prow"><span class="plabel">빈칸<br>단계</span>' + seg(LEVELS.map(function (l, i) {
-        return { label: i ? String(i) : '없음', on: L === i, attr: 'data-level="' + i + '"' };
+        return { label: i === 5 ? '출처만' : i ? String(i) : '없음', on: L === i, attr: 'data-level="' + i + '"' };
       })) + '</div>' +
       '<div class="psum"><b>' + esc(scopeLabel()) + '</b><span>말씀 ' + (S.onlyUnknown ? unknown : total) + '개</span></div>' +
-      (L ? '<p class="hint center0">빈칸(출처 포함)을 누르면 살짝 보여요. 다시 누르면 가려져요.</p>' : '');
+      (L ? '<p class="hint center0">' + (L === 5 ? '출처를 떠올려 보세요. 빈칸을 누르면 확인할 수 있어요.' : '빈칸(출처 포함)을 누르면 살짝 보여요. 다시 누르면 가려져요.') + '</p>' : '');
     pickBox.querySelectorAll('[data-only]').forEach(function (c) {
       c.onclick = function () { if (recLocked()) return; S.onlyUnknown = c.dataset.only === '1'; renderScript(); refreshRecLabel(); };
     });
