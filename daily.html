@@ -129,6 +129,15 @@ blockquote cite{display:block;font-style:normal;font-size:13px;color:var(--ink2)
 .review li span{font-weight:800;width:16px}.review li.g span{color:var(--green)}.review li.r span{color:var(--red)}
 .review em{font-style:normal;color:var(--ink2);flex:none}
 .seed{font-size:11px;color:#b5aa95;margin:14px 0 0}
+/* 큰 정답 · 외우기 */
+.bigans{margin:10px 0;padding:14px 16px;background:#fff;border:3px solid var(--green);border-radius:14px;font-size:24px;font-weight:800;line-height:1.4;color:var(--ink);word-break:keep-all}
+.bigans small{display:block;font-size:13px;color:var(--green);margin-bottom:2px}
+.fb.bad .bigans{border-color:var(--green)}
+.memo{text-align:left;border-top:2px dashed var(--line);padding:14px 0 4px}
+.memo .mq{font-weight:800;line-height:1.5;margin:8px 0 0;word-break:keep-all}
+.memo .verse{font-size:15px;color:var(--ink2);line-height:1.6}
+.practice.redo{color:var(--red);border-color:var(--red)}
+.result .btn.big{margin-top:14px}
 /* 오늘 제출 명단 */
 ul.board{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 ul.board li{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;background:var(--paper)}
@@ -1085,23 +1094,39 @@ function startQuiz(date) {
   loadBank(S.user.book).then(function (bank) {
     var quiz = makeQuiz(bank, date);
     var official = date === kstToday() && dayNumber(date) >= 1 && dayNumber(date) <= TOTAL_DAYS;
-    Q = { bank: bank, quiz: quiz, date: date, i: 0, resp: [], ok: [], official: official, t0: Date.now(), sparks: bank.book.kind === 'sparks' };
+    Q = { bank: bank, quiz: quiz, date: date, i: 0, resp: [], ok: [], official: official, t0: Date.now(), sparks: bank.book.kind === 'sparks', round: 0, order: quiz.questions.map(function (_, k) { return k; }), pos: 0, rok: {} };
+    Q.i = Q.order[0];
     renderQ();
   }).catch(function (e) { frame('<section class="card"><p class="err">' + esc(e.message) + '</p><button class="btn" onclick="showHome()">처음으로</button></section>'); });
 }
 
 function qHead(q) {
-  var n = Q.quiz.questions.length;
-  var dots = Q.quiz.questions.map(function (_, k) {
-    return '<i class="' + (k < Q.i ? (Q.ok[k] ? 'g' : 'r') : (k === Q.i ? 'cur' : '')) + '"></i>';
+  var n = Q.order.length;
+  var dots = Q.order.map(function (k, p) {
+    var res = Q.round ? Q.rok[k] : Q.ok[k];
+    return '<i class="' + (p < Q.pos ? (res ? 'g' : 'r') : (p === Q.pos ? 'cur' : '')) + '"></i>';
   }).join('');
-  return '<div class="qtop"><button class="link" id="quit">✕ 그만</button><div class="dots">' + dots + '</div><div class="qn">' + (Q.i + 1) + '/' + n + '</div></div>' +
+  return '<div class="qtop"><button class="link" id="quit">✕ 그만</button><div class="dots">' + dots + '</div><div class="qn">' + (Q.pos + 1) + '/' + n + '</div></div>' +
     '<div class="cat c-' + q.type + '">' + esc(q.cat) + '</div>' +
-    (Q.official ? '' : '<div class="practice">연습</div>');
+    (Q.round ? '<div class="practice redo">오답 다시 풀기 ' + Q.round + '/' + MAX_REDO + '</div>' : (Q.official ? '' : '<div class="practice">연습</div>'));
 }
 
+var MAX_REDO = 3;
+/* 오답 다시 풀 때 보기 순서를 새로 섞기 */
+function reshuffle(q) {
+  var c = {}; for (var k in q) c[k] = q[k];
+  if (q.opts && q.type !== 'qOfAns') {
+    var idx = shuffle(q.opts.map(function (_, i) { return i; }), Math.random);
+    c.opts = idx.map(function (i) { return q.opts[i]; }); c.ans = idx.indexOf(q.ans);
+  }
+  if (q.type === 'mole') { c.moles = shuffle(q.moles, Math.random); c.ans = c.moles.indexOf(q.moles[q.ans]); }
+  if (q.type === 'arrange') { var t = shuffle(q.tiles, Math.random), g = 0; while (t.join(' ') === q.answer.join(' ') && g++ < 20) t = shuffle(q.tiles, Math.random); c.tiles = t; }
+  return c;
+}
+function curQ() { return Q.round ? Q.redo[Q.i] : Q.quiz.questions[Q.i]; }
+
 function renderQ() {
-  var q = Q.quiz.questions[Q.i];
+  var q = curQ();
   var body = '';
   if (q.type === 'mole') body = moleHtml(q);
   else if (q.type === 'arrange') body = arrangeHtml(q);
@@ -1116,7 +1141,7 @@ function renderQ() {
   }
   frame(qHead(q) + '<section class="qbody">' + body + '<div id="fb"></div></section>', { cls: 'quiz' });
   document.getElementById('quit').onclick = function () {
-    if (confirm('그만둘까요? 지금까지 푼 것은 기록되지 않아요.')) { stopMole(); showHome(); }
+    if (Q.round || confirm('그만둘까요? 지금까지 푼 것은 기록되지 않아요.')) { stopMole(); showHome(); }
   };
   if (q.type === 'mole') startMole(q);
   else if (q.type === 'arrange') bindArrange(q);
@@ -1133,21 +1158,58 @@ function renderQ() {
   });
 }
 
+function rightText(q) { return q.type === 'mole' ? q.answerText + ' …' : (q.type === 'arrange' ? q.answer.join(' ') : q.opts[q.ans]); }
 function answer(resp) {
-  var q = Q.quiz.questions[Q.i];
+  var q = curQ();
   var ok = isCorrect(q, resp);
-  Q.resp[Q.i] = resp; Q.ok[Q.i] = ok;
-  var right = q.type === 'mole' ? q.answerText + ' …' : (q.type === 'arrange' ? q.answer.join(' ') : q.opts[q.ans]);
+  if (Q.round) Q.rok[Q.i] = ok; else { Q.resp[Q.i] = resp; Q.ok[Q.i] = ok; }
   var more = q.full ? '<p class="verse">' + esc(q.full) + ' <cite>' + esc(q.ref || '') + '</cite></p>' : '';
-  var last = Q.i === Q.quiz.questions.length - 1;
-  if (last) Q.ms = Date.now() - Q.t0;
+  var last = Q.pos === Q.order.length - 1;
+  if (last && !Q.round) Q.ms = Date.now() - Q.t0;
   document.getElementById('fb').innerHTML = '<div class="fb ' + (ok ? 'good' : 'bad') + '">' +
     '<b>' + (ok ? pick(['정답이에요!', '잘했어요!', '맞았어요!', '훌륭해요!'], Math.random) : (resp == null ? '시간이 다 됐어요' : '아쉬워요')) + '</b>' +
-    (ok ? '' : '<p>정답: ' + esc(right) + '</p>') + more +
+    (ok ? '' : '<div class="bigans"><small>정답</small>' + esc(rightText(q)) + '</div>') + more +
     '<button class="btn" id="next">' + (last ? '결과 보기' : '다음 문제') + '</button></div>';
   var nb = document.getElementById('next');
-  nb.onclick = function () { if (last) finish(); else { Q.i++; renderQ(); } };
+  nb.onclick = function () {
+    if (last) { if (Q.round) finishRedo(); else finish(); }
+    else { Q.pos++; Q.i = Q.order[Q.pos]; renderQ(); }
+  };
   nb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/* 오답 다시 풀기 */
+function startRedo(idxs) {
+  Q.round++; Q.order = idxs; Q.pos = 0; Q.i = idxs[0]; Q.rok = {};
+  Q.redo = Q.redo || {};
+  idxs.forEach(function (k) { Q.redo[k] = reshuffle(Q.quiz.questions[k]); });
+  S.screen = 'quiz'; renderQ();
+}
+function redoButton(wrong) {
+  return '<button class="btn big" id="redo">오답 다시 풀기 (' + wrong.length + '문제) · ' + (Q.round + 1) + '/' + MAX_REDO + '</button>';
+}
+function finishRedo() {
+  S.screen = 'result';
+  var wrong = Q.order.filter(function (k) { return !Q.rok[k]; });
+  var html;
+  if (!wrong.length) {
+    html = '<div class="bigstamp">✓</div><p class="cheer">오답을 모두 맞혔어요!</p><p>틀렸던 문제를 다 고쳤어요. 내일도 도전!</p>';
+  } else if (Q.round < MAX_REDO) {
+    html = '<div class="score">' + (Q.order.length - wrong.length) + '<small>/' + Q.order.length + '</small></div><p class="cheer">조금만 더! 아직 ' + wrong.length + '문제가 남았어요.</p>' + redoButton(wrong);
+  } else {
+    html = '<p class="cheer">이 문제들은 외워 봐요!</p><p class="muted">세 번 다시 풀어도 어려웠던 문제예요. 답을 소리 내어 세 번 읽어 보세요.</p>' +
+      wrong.map(function (k) {
+        var q = Q.quiz.questions[k];
+        return '<div class="memo"><div class="cat c-' + q.type + '">' + esc(q.cat) + '</div>' +
+          '<p class="mq">' + esc(q.type === 'mole' ? q.ref + ' 말씀은 어떻게 시작할까요?' : q.prompt) + (q.sub ? '<br><span class="muted">' + esc(q.sub) + '</span>' : '') + '</p>' +
+          '<div class="bigans">' + esc(rightText(q)) + '</div>' +
+          (q.full ? '<p class="verse">' + esc(q.full) + ' <cite>' + esc(q.ref || '') + '</cite></p>' : '') + '</div>';
+      }).join('');
+  }
+  frame('<section class="card result"><div class="tlabel">' + fmtDate(Q.date) + ' · 오답 다시 풀기 ' + Q.round + '/' + MAX_REDO + '</div>' + html +
+    '<div class="row"><button class="btn ghost" id="home">처음으로</button></div></section>');
+  document.getElementById('home').onclick = function () { S.tab = 'quiz'; showHome(); };
+  if (document.getElementById('redo')) document.getElementById('redo').onclick = function () { startRedo(wrong); };
 }
 
 /* ---------- 두더지 (출처) ---------- */
@@ -1265,11 +1327,15 @@ function finish() {
     '<div class="score">' + score + '<small>점</small></div><p class="cheer">' + cheer + '</p>' +
     '<p>' + correct + '문제 맞힘 · ' + fmtSec(ms / 1000) + '</p>' + status +
     '<ul class="review">' + list + '</ul>' +
-    '<div class="row"><button class="btn ' + (score < 100 ? '' : 'ghost') + '" id="again">' + (score < 100 && Q.official ? '다시 도전' : '다시 풀기') + '</button><button class="btn ghost" id="home">처음으로</button></div>' +
+    (correct < 10 ? redoButton(Q.quiz.questions.map(function (_, k) { return k; }).filter(function (k) { return !Q.ok[k]; })) : '') +
+    '<div class="row"><button class="btn ghost" id="again">' + '처음부터 다시' + '</button><button class="btn ghost" id="home">처음으로</button></div>' +
     '<p class="seed">' + esc(Q.bank.book.name) + ' · seed ' + Q.quiz.seed + '</p></section>');
   document.getElementById('home').onclick = function () { S.tab = 'quiz'; showHome(); };
   var d = Q.date;
   document.getElementById('again').onclick = function () { startQuiz(d); };
+  if (document.getElementById('redo')) document.getElementById('redo').onclick = function () {
+    startRedo(Q.quiz.questions.map(function (_, k) { return k; }).filter(function (k) { return !Q.ok[k]; }));
+  };
   if (Q.official && online()) {
     api(authBody({ action: 'submit', book: S.user.book, date: Q.date, correct: correct, ms: ms }))
       .then(function (j) { mergeStatus(j); S.board = null; var el = document.getElementById('sendst'); if (el) el.textContent = '기록했어요!'; })
