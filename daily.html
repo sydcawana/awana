@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>성경퀴즈 매일 도전</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1d2b4f; --ink2:#55617f; --paper:#fbf6ec; --card:#fff; --line:#eadfca;
+  --sun:#ffc43d; --sun2:#fff1c7; --red:#e2553b; --red2:#fde6e1; --green:#2f9e6e; --green2:#dff3e9;
+  --sky:#3d7fd9; --sky2:#e3eefc; --plum:#8a5cc7; --plum2:#efe6fb; --soil:#8b5e3c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:'Nanum Gothic',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{max-width:560px;margin:0 auto;padding:0 14px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:16px 2px 10px}
+.brand{font-family:Jua,sans-serif;font-size:21px;letter-spacing:-.2px}
+.logo{color:var(--sun);text-shadow:0 1px 0 #d99a00}
+.dday{font-family:Jua;background:var(--ink);color:#fff;border-radius:999px;padding:4px 12px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 2px 0 var(--line)}
+h3{font-family:Jua;font-weight:400;font-size:18px;margin:0 0 10px}
+h3 small{font-family:'Nanum Gothic';font-size:12px;color:var(--ink2);margin-left:4px}
+.muted{color:var(--ink2);font-size:14px}
+.center{text-align:center;margin-top:60px}
+.hint{color:var(--ink2);font-size:13px;line-height:1.5;margin:10px 0 0}
+.note{color:var(--ink2);font-size:13px;text-align:center}
+.err{color:var(--red);font-weight:700;font-size:14px}
+.btn{border:0;background:var(--ink);color:#fff;border-radius:14px;padding:12px 18px;font-family:Jua;font-size:18px;box-shadow:0 3px 0 #0e1834}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #0e1834}
+.btn:disabled{opacity:.35}
+.btn.big{width:100%;padding:16px;font-size:22px;background:var(--red);box-shadow:0 4px 0 #a93622}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--ink);box-shadow:none}
+.link{border:0;background:none;padding:0;color:var(--ink2);text-decoration:underline;font-size:13px}
+.row{display:flex;gap:10px;margin-top:16px}.row .btn{flex:1}
+.tabs{display:flex;background:var(--paper);border-radius:14px;padding:4px;margin-bottom:14px}
+.tab{flex:1;border:0;background:none;border-radius:10px;padding:10px;font-family:Jua;font-size:17px;color:var(--ink2)}
+.tab.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.tabs.small .tab{font-size:15px;padding:8px}
+.auth label{display:block;font-weight:700;font-size:14px;margin:12px 0}
+.auth input,.auth select{display:block;width:100%;margin-top:6px;padding:13px 14px;border:2px solid var(--line);border-radius:12px;font:inherit;font-size:18px;background:#fff}
+.auth input:focus,.auth select:focus{outline:none;border-color:var(--sky)}
+.auth .btn{margin-top:8px}
+.hello{display:flex;justify-content:space-between;align-items:flex-end;padding:4px 4px 0;font-size:17px}
+.me{font-size:13px;color:var(--ink2);text-align:right}
+.me span{font-weight:700;color:var(--ink)}
+.today{text-align:center}
+.tlabel{font-family:Jua;font-size:18px;color:var(--ink2)}
+.today p{margin:8px 0 14px}
+.score{font-family:Jua;font-size:64px;line-height:1.1;color:var(--red)}
+.score small{font-size:24px;margin-left:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:14px;font-weight:700}
+.chip.ok{background:var(--green2);border-color:#bfe3cf;color:var(--green)}
+ol.rank{list-style:none;margin:0;padding:0}
+ol.rank li{display:grid;grid-template-columns:36px 1fr auto;grid-template-rows:auto auto;align-items:center;padding:9px 6px;border-bottom:1px dashed var(--line)}
+ol.rank li:last-child{border:0}
+ol.rank .no{grid-row:1/3;font-family:Jua;font-size:20px;text-align:center}
+ol.rank .nm{font-weight:800}
+ol.rank .pt{font-family:Jua;font-size:19px;text-align:right}
+ol.rank .tm{grid-column:2/4;font-size:12px;color:var(--ink2)}
+ol.rank li.mine{background:var(--sun2);border-radius:12px;border-bottom-color:transparent}
+/* 문제 */
+.qtop{display:flex;align-items:center;gap:10px;margin:4px 0 10px}
+.dots{flex:1;display:flex;gap:5px}
+.dots i{flex:1;height:8px;border-radius:9px;background:var(--line)}
+.dots i.cur{background:var(--sun)}.dots i.g{background:var(--green)}.dots i.r{background:var(--red)}
+.qn{font-family:Jua;color:var(--ink2)}
+.cat{display:inline-block;font-family:Jua;font-size:15px;padding:4px 12px;border-radius:999px;background:var(--sky2);color:var(--sky)}
+.c-wordDef,.c-defWord{background:var(--plum2);color:var(--plum)}
+.c-mole,.c-ansRef{background:#f5e8dc;color:var(--soil)}
+.c-blank,.c-tail,.c-arrange{background:var(--green2);color:var(--green)}
+.c-ansOfQ,.c-qOfAns,.c-story{background:var(--red2);color:var(--red)}
+.c-order,.c-extra{background:var(--sun2);color:#9a6a00}
+.practice{display:inline-block;margin-left:6px;font-size:12px;font-weight:800;color:var(--ink2);border:1.5px solid var(--ink2);border-radius:6px;padding:2px 6px;vertical-align:2px}
+.qbody{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:10px}
+.prompt{font-size:20px;line-height:1.45;margin:0 0 8px;font-weight:800;word-break:keep-all}
+.sub{color:var(--ink2);margin:0 0 12px;line-height:1.5;word-break:keep-all}
+blockquote{margin:10px 0 14px;padding:14px 16px;background:var(--paper);border-radius:14px;line-height:1.8;font-size:17px;word-break:keep-all}
+blockquote cite{display:block;font-style:normal;font-size:13px;color:var(--ink2);margin-top:4px;text-align:right}
+.hole{color:var(--red);font-weight:800}
+.opts{display:flex;flex-direction:column;gap:9px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;line-height:1.45;font-size:16px;word-break:keep-all}
+.opts.big .opt{font-size:19px;padding:15px}
+.ok-mark{flex:none;width:24px;height:24px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-family:Jua;font-size:14px}
+.opt:not(:disabled):active{border-color:var(--sky)}
+.opt.right{border-color:var(--green);background:var(--green2)}
+.opt.wrong{border-color:var(--red);background:var(--red2)}
+.opt:disabled{color:inherit}
+.fb{margin-top:14px;padding:14px;border-radius:14px}
+.fb.good{background:var(--green2)}.fb.bad{background:var(--red2)}
+.fb b{font-family:Jua;font-weight:400;font-size:22px}
+.fb.good b{color:var(--green)}.fb.bad b{color:var(--red)}
+.fb p{margin:6px 0;line-height:1.55;word-break:keep-all}
+.fb .verse{font-size:14px;color:var(--ink2)}
+.fb .verse cite{font-style:normal;font-weight:700}
+.fb .btn{width:100%;margin-top:8px}
+/* 두더지 */
+.refbig{font-family:Jua;font-size:30px;text-align:center;background:var(--ink);color:#fff;border-radius:14px;padding:10px;margin:6px 0 8px}
+.timer{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0 12px}
+.timer i{display:block;height:100%;width:100%;background:var(--sun);transition:width .08s linear}
+.field{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:#7fb069;border-radius:18px;padding:12px 8px 8px}
+.hole-cell{position:relative;height:96px;overflow:hidden}
+.mound{position:absolute;left:6%;right:6%;bottom:4px;height:26px;border-radius:50%;background:#4a3020;box-shadow:inset 0 6px 0 #2e1d12}
+.mole{position:absolute;left:8%;right:8%;bottom:-80px;height:80px;border:0;border-radius:40px 40px 14px 14px;background:#c58b5c;color:#3a2412;
+  font-weight:800;font-size:14px;line-height:1.25;padding:6px 6px 14px;word-break:keep-all;transition:bottom .16s ease-out;box-shadow:inset 0 -6px 0 #a06d44}
+.mole::before,.mole::after{content:'';position:absolute;top:9px;width:6px;height:6px;border-radius:50%;background:#3a2412}
+.mole::before{left:28%}.mole::after{right:28%}
+.hole-cell.up .mole{bottom:14px}
+.hole-cell.hit-good .mole,.hole-cell.answer .mole{background:#8fd6a8;box-shadow:inset 0 -6px 0 #4fa874}
+.hole-cell.hit-bad .mole{background:#f1a493;box-shadow:inset 0 -6px 0 #d46b55}
+/* 순서 */
+#slots .slot{display:inline-block;min-width:44px;height:30px;vertical-align:middle;border-bottom:3px solid var(--sky);margin:2px}
+#slots .slot.fill{border:0;background:var(--sky2);color:var(--sky);border-radius:8px;padding:2px 8px;height:auto;font-weight:800}
+#slots.good .slot.fill{background:var(--green2);color:var(--green)}
+#slots.bad .slot.fill{background:var(--red2);color:var(--red)}
+.tiles{display:flex;flex-wrap:wrap;gap:8px}
+.tile{border:2px solid var(--ink);background:#fff;border-radius:12px;padding:10px 14px;font-size:17px;font-weight:800;box-shadow:0 3px 0 var(--ink)}
+.tile:disabled{opacity:.2;box-shadow:none}
+/* 결과 */
+.result{text-align:center}
+.cheer{font-family:Jua;font-size:22px;margin:4px 0}
+.review{list-style:none;padding:0;margin:14px 0 0;text-align:left;font-size:14px}
+.review li{display:flex;gap:8px;padding:7px 4px;border-bottom:1px dashed var(--line);word-break:keep-all}
+.review li span{font-weight:800;width:16px}.review li.g span{color:var(--green)}.review li.r span{color:var(--red)}
+.review em{font-style:normal;color:var(--ink2);flex:none}
+.seed{font-size:11px;color:#b5aa95;margin:14px 0 0}
+@media (max-width:380px){.hole-cell{height:88px}.mole{font-size:13px}.prompt{font-size:18px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ▼ 구글 앱스 스크립트 웹 앱 URL (…/exec). 비워 두면 이 기기에서만 연습 */
+var API_URL = window.__API_URL || 'https://script.google.com/macros/s/AKfycbxaJ2qiWUyTJSoG78y2KGNKeLhjvumTppNk6TIfwKjiJcs40LXwdvgwbgbodx-zpDoa/exec';
+/* ▼ 문제 데이터 폴더 (sydcawana/awana 저장소의 data 폴더) */
+var DATA_DIR = 'data/';
+</script>
+<script>
+/* ===== 일일 퀴즈 엔진 (화면과 무관한 순수 함수) ===== */
+var START_DATE = '2026-12-09';
+var END_DATE = '2027-01-16';
+var PLAN_SEED = 20261209;
+
+var BOOKS = [
+  { slug: 'adventure1', name: 'T&T 어드벤처1', kind: 'tnt', file: 'tnt_adventure1', order: 'all' },
+  { slug: 'adventure2', name: 'T&T 어드벤처2', kind: 'tnt', file: 'tnt_adventure2', order: null },
+  { slug: 'challenge1', name: 'T&T 챌린지1', kind: 'tnt', file: 'tnt_challenge1', order: null },
+  { slug: 'challenge2', name: 'T&T 챌린지2', kind: 'tnt', file: 'tnt_challenge2', order: null },
+  { slug: 'hangglider', name: '스팍스 행글라이더', kind: 'sparks', file: 'sparks_hangglider', order: 'nt' },
+  { slug: 'wingrunner', name: '스팍스 윙러너', kind: 'sparks', file: 'sparks_wingrunner', order: 'all' },
+  { slug: 'skystormer', name: '스팍스 스카이스토머', kind: 'sparks', file: 'sparks_skystormer', order: 'all' }
+];
+
+/* 하루 10문항 구성 (문항마다 10점) */
+var SLOTS = {
+  tntOrder: ['wordDef', 'defWord', 'mole', 'mole', 'order', 'blank', 'tail', 'arrange', 'ansOfQ', 'qOfAns'],
+  tnt:      ['wordDef', 'defWord', 'mole', 'mole', 'ansRef', 'blank', 'tail', 'arrange', 'ansOfQ', 'qOfAns'],
+  sparks:   ['wordDef', 'defWord', 'mole', 'mole', 'order', 'blank', 'tail', 'arrange', 'story', 'extra']
+};
+
+var CAT = {
+  wordDef: '단어', defWord: '단어', mole: '출처', ansRef: '출처', order: '성경',
+  blank: '암송', tail: '암송', arrange: '암송', ansOfQ: '질문·답', qOfAns: '질문·답',
+  story: '성경실화', extra: 'SPARKS'
+};
+
+/* ---------- 날짜 ---------- */
+function kstToday() {
+  return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+}
+function dayDiff(a, b) { // b - a (일)
+  return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
+}
+function addDays(d, n) {
+  return new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+}
+var TOTAL_DAYS = dayDiff(START_DATE, END_DATE) + 1; // 39
+function dayNumber(date) { return dayDiff(START_DATE, date) + 1; } // 1..39
+/* 주: 일~토. 첫 주는 12/9(수)~12/12(토) */
+function weekRange(date) {
+  var dow = new Date(Date.parse(date + 'T00:00:00Z')).getUTCDay(); // 0=일
+  var s = addDays(date, -dow), e = addDays(s, 6);
+  if (s < START_DATE) s = START_DATE;
+  if (e > END_DATE) e = END_DATE;
+  return [s, e];
+}
+
+/* ---------- 난수 ---------- */
+function hashStr(s) {
+  var h = 2166136261;
+  for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function rng(seed) {
+  var a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    var t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function shuffle(arr, r) {
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+function pick(arr, r) { return arr[Math.floor(r() * arr.length)]; }
+function daySeed(slug, date) { return hashStr(slug + '|' + date) % 1000000; }
+
+/* ---------- CSV ---------- */
+function parseCSV(text) {
+  text = text.replace(/^﻿/, '');
+  var rows = [], row = [], f = '', q = false;
+  for (var i = 0; i < text.length; i++) {
+    var c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+      else f += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(f); f = ''; if (row.some(function (x) { return x !== ''; })) rows.push(row); row = [];
+    } else f += c;
+  }
+  row.push(f); if (row.some(function (x) { return x !== ''; })) rows.push(row);
+  var head = rows.shift().map(function (h) { return h.trim(); });
+  return rows.map(function (r) { var o = {}; head.forEach(function (h, k) { o[h] = (r[k] || '').trim(); }); return o; });
+}
+
+/* ---------- 스팍스 성경실화 (claude/sparks_story_rows.json에서 옮김) ---------- */
+/* [핸드북, 이야기, 범위, 문항, [보기], 정답 번호] */
+var STORIES = [
+['hangglider','보시기에 좋았더라 (창조 2)','창세기 1:14-2:7','넷째 날에 하나님이 만드신 것은 무엇인가요?',['물고기와 새','해와 달과 별','땅 위의 동물'],1],
+['hangglider','태초에 (창조 1)','창세기 1:1-13','첫째 날, 하나님이 "있으라" 하고 말씀하시자 생긴 것은 무엇인가요?',['바다','해와 달','빛'],2],
+['hangglider','아담과 하와','창세기 2:8-3:24','하나님이 아담과 하와에게 먹지 말라고 하신 열매는 어느 나무의 열매인가요?',['선과 악을 알게 하는 나무','포도나무','무화과나무'],0],
+['hangglider','바벨탑','창세기 11:1-9','바벨탑을 쌓을 때 세상의 언어는 몇 개였나요?',['일곱','하나','둘'],1],
+['hangglider','노아의 홍수','창세기 6-7장','하나님은 노아에게 무엇을 만들라고 하셨나요?',['아주 커다란 배(방주)','하늘까지 닿는 탑','튼튼한 성벽'],0],
+['hangglider','노아에게 주신 약속','창세기 8:1-9:17','물이 줄어들 때 방주는 어느 산 위에 멈췄나요?',['시내산','아라랏산','호렙산'],1],
+['hangglider','아기 모세','출애굽기 2:1-10','요게벳은 아기 모세를 갈대 바구니에 담아 어느 강에 띄웠나요?',['나일 강','유브라데 강','요단 강'],0],
+['hangglider','모세와 불붙은 떨기나무','출애굽기 3:1-4:17','말을 잘 못한다는 모세를 대신해 말할 사람으로 하나님이 정해 주신 사람은 누구인가요?',['갈렙','여호수아','형 아론'],2],
+['hangglider','노아의 홍수','창세기 6-7장','홍수 때 비는 며칠 동안 내렸나요?',['7일','12일','40일'],2],
+['hangglider','불뱀과 놋뱀','민수기 21:4-9','이스라엘 백성이 하나님께 불평하자 하나님은 무엇을 보내셨나요?',['독이 있는 불뱀','메뚜기 떼','개구리 떼'],0],
+['hangglider','아담과 하와','창세기 2:8-3:24','죄를 지은 아담과 하와에게 하나님이 보내주시겠다고 약속하신 분은 누구인가요?',['구세주','왕','천사'],0],
+['hangglider','홍해를 건넌 이스라엘','출애굽기 14장','모세가 바다를 향해 무엇을 내밀자 바닷물이 갈라졌나요?',['나팔','지팡이','칼'],1],
+['hangglider','여호수아의 선택','여호수아 23-24장','여호수아는 이스라엘 백성에게 무엇을 선택하라고 했나요?',['어디에서 살지','누구를 섬길지','누가 왕이 될지'],1],
+['hangglider','여호수아와 갈렙','민수기 13-14장, 여호수아 1장','모세가 가나안 땅을 살펴보라고 보낸 정탐꾼은 모두 몇 명인가요?',['12명','2명','7명'],0],
+['hangglider','태초에 (창조 1)','창세기 1:1-13',"'창조되었다'는 말은 무슨 뜻인가요?",['있던 것을 고쳐서 만들었다','사람들이 힘을 모아 만들었다','아무것도 없는 데서 만들어졌다'],2],
+['hangglider','보시기에 좋았더라 (창조 2)','창세기 1:14-2:7','하나님은 최초의 사람을 무엇으로 만드셨나요?',['돌','흙','나무'],1],
+['hangglider','불뱀과 놋뱀','민수기 21:4-9','불뱀에 물린 사람이 나으려면 어떻게 해야 했나요?',['만나를 먹는다','장대에 매달린 놋뱀을 쳐다본다','강물에 몸을 씻는다'],1],
+['hangglider','모세와 불붙은 떨기나무','출애굽기 3:1-4:17','하나님 말씀대로 모세가 지팡이를 땅에 던지자 어떻게 되었나요?',['불이 붙었다','뱀이 되었다','꽃이 피었다'],1],
+['hangglider','노아에게 주신 약속','창세기 8:1-9:17','하나님이 다시는 홍수로 땅을 멸망시키지 않겠다는 약속의 표시로 주신 것은 무엇인가요?',['별','비둘기','무지개'],2],
+['hangglider','여호수아와 갈렙','민수기 13-14장, 여호수아 1장','정탐꾼들은 며칠 동안 가나안 땅을 살펴보았나요?',['40일','100일','7일'],0],
+['hangglider','여호수아의 선택','여호수아 23-24장','여호수아가 백성의 약속을 기억하게 하려고 상수리나무 아래에 놓은 것은 무엇인가요?',['놋뱀','두루마리','커다란 돌'],2],
+['hangglider','바벨탑','창세기 11:1-9','하나님은 사람들이 탑을 더 쌓지 못하게 어떻게 하셨나요?',['서로 말을 알아듣지 못하게 하셨다','큰 비를 내리셨다','탑에 불을 내리셨다'],0],
+['hangglider','아기 모세','출애굽기 2:1-10','바구니가 어디로 떠내려가는지 멀리서 지켜본 모세의 누나는 누구인가요?',['미리암','하와','사라'],0],
+['hangglider','홍해를 건넌 이스라엘','출애굽기 14장','바로가 이스라엘 백성을 보내주도록 하나님이 내리신 재앙은 모두 몇 가지인가요?',['7가지','10가지','12가지'],1],
+['wingrunner','요시야','역대하 34장, 열왕기하 22:1-23:28','성전을 고칠 때 힐기야 제사장이 발견한 것은 무엇인가요?',['하나님의 말씀이 적힌 두루마리','모세의 지팡이','금으로 만든 그릇'],0],
+['wingrunner','다니엘','다니엘 6장','다니엘은 하루에 몇 번씩 예루살렘을 향해 무릎을 꿇고 기도했나요?',['한 번','세 번','일곱 번'],1],
+['wingrunner','엘리야','열왕기상 19장','엘리야 선지자를 죽이려고 해서 엘리야가 도망치게 만든 사람은 누구인가요?',['헤롯 왕','이세벨 왕비','바로 왕'],1],
+['wingrunner','다윗','사무엘상 16:1-13, 시편 23편','왕으로 뽑히기 전에 다윗이 하던 일은 무엇인가요?',['목수','어부','양치기(목자)'],2],
+['wingrunner','솔로몬','역대하 1:1-13, 열왕기상 3:4-15','꿈속에 나타나신 하나님께 솔로몬이 구한 것은 무엇인가요?',['많은 돈','지혜','오래 사는 것'],1],
+['wingrunner','드보라','사사기 4-5장','가나안 장군 시스라가 거느리고 나온 철 전차는 몇 대인가요?',['900대','100대','40대'],0],
+['wingrunner','삼손','사사기 13-16장','삼손의 힘은 어디에서 나왔나요?',['한 번도 자르지 않은 긴 머리카락','날마다 먹은 꿀','아버지가 준 칼'],0],
+['wingrunner','사무엘','사무엘상 3장','사무엘이 몇 번째로 달려왔을 때 엘리 제사장은 하나님이 부르신 것을 알았나요?',['다섯 번째','첫 번째','세 번째'],2],
+['wingrunner','다윗','사무엘상 16:1-13, 시편 23편','다윗의 머리에 기름을 부은 사람은 누구인가요?',['엘리 제사장','사무엘 선지자','아버지 이새'],1],
+['wingrunner','삼손','사사기 13-16장','삼손이 잠든 사이에 몰래 머리카락을 자른 사람은 누구인가요?',['들릴라','드보라','야엘'],0],
+['wingrunner','목자들','누가복음 2:1-20','천사는 구세주가 어디에서 태어나셨다고 했나요?',['예루살렘','다윗의 동네 베들레헴','나사렛'],1],
+['wingrunner','사가랴','누가복음 1:5-25, 67-80','천사의 말을 믿지 못한 사가랴는 어떻게 되었나요?',['말을 하지 못하게 되었다','눈이 보이지 않게 되었다','걷지 못하게 되었다'],0],
+['wingrunner','느헤미야','느헤미야 1-4장, 6장','느헤미야가 예루살렘에 가서 백성과 함께 다시 쌓은 것은 무엇인가요?',['예루살렘 성벽','왕의 궁전','높은 탑'],0],
+['wingrunner','드보라','사사기 4-5장','바락이 아니라 시스라를 물리친 영웅으로 유명해진 사람은 누구인가요?',['드보라','야엘','들릴라'],1],
+['wingrunner','마리아','누가복음 1:26-56','천사는 마리아가 낳을 아기의 이름을 무엇이라고 하라고 했나요?',['다윗','요한','예수'],2],
+['wingrunner','사무엘','사무엘상 3장','엘리 제사장은 다시 음성이 들리면 무엇이라고 대답하라고 했나요?',['저는 못해요. 다른 사람을 보내세요','저는 아직 어려요','말씀하세요. 주의 종이 듣겠습니다'],2],
+['wingrunner','사가랴','누가복음 1:5-25, 67-80','천사가 사가랴의 아들 이름을 무엇이라고 하라고 했나요?',['요한','예수','사무엘'],0],
+['wingrunner','솔로몬','역대하 1:1-13, 열왕기상 3:4-15','솔로몬이 기브온에서 하나님께 제사를 드릴 때 바친 가축은 몇 마리인가요?',['12마리','100마리','1,000마리'],2],
+['wingrunner','엘리야','열왕기상 19장','호렙산에서 엘리야가 들은 하나님의 음성은 어떤 소리였나요?',['땅이 흔들리는 지진 소리','부드럽게 속삭이는 소리','크고 강한 바람 소리'],1],
+['wingrunner','다니엘','다니엘 6장','사자굴에서 사자들의 입을 막은 것은 누구인가요?',['하나님의 천사','다리오 왕','다니엘의 친구들'],0],
+['wingrunner','마리아','누가복음 1:26-56','천사의 소식을 듣고 마리아가 찾아간 사촌은 누구인가요?',['엘리사벳','미리암','한나'],0],
+['wingrunner','요시야','역대하 34장, 열왕기하 22:1-23:28','요시야는 몇 살에 유다 나라를 다스리기 시작했나요?',['서른 살','열두 살','여덟 살'],2],
+['wingrunner','목자들','누가복음 2:1-20','목자들이 찾은 아기 예수님은 어디에 누워 계셨나요?',['갈대 바구니','구유','왕궁의 침대'],1],
+['wingrunner','느헤미야','느헤미야 1-4장, 6장','적들이 쳐들어오려고 하자 백성들은 어떻게 했나요?',['일을 멈추고 숨었다','칼과 창과 활을 들고 계속 일했다','바사로 돌아갔다'],1],
+['skystormer','복음을 전한 빌립','사도행전 8:26-40','에디오피아 관리가 수레에서 읽고 있던 말씀은 어느 책인가요?',['시편','창세기','이사야서'],2],
+['skystormer','왕께 경배한 동방박사들','마태복음 2:1-12','동방박사들을 아기 예수님이 계신 곳까지 인도한 것은 무엇인가요?',['별','천사','구름기둥'],0],
+['skystormer','믿음을 갖게 된 백부장','마가복음 15:16-39 외','예수님이 십자가에 달리셨을 때 대낮인데도 몇 시간 동안 캄캄했나요?',['1시간','3시간','7시간'],1],
+['skystormer','예수님을 만난 삭개오','누가복음 19:1-10','키가 작은 삭개오는 예수님을 보려고 어떻게 했나요?',['나무 위로 올라갔다','지붕 위로 올라갔다','사람들 사이로 기어갔다'],0],
+['skystormer','가난한 이웃의 친구 다비다','사도행전 9:36-43','다비다의 또 다른 이름은 무엇인가요?',['도르가','루디아','로데'],0],
+['skystormer','감사 드린 나병환자','누가복음 17:11-19','예수님께 고쳐 달라고 외친 나병환자는 모두 몇 명인가요?',['다섯 명','열 명','열두 명'],1],
+['skystormer','부활하신 예수님을 만난 막달라 마리아','마가복음 16:1-4, 요한복음 20:1-18','주일 새벽에 여인들이 예수님의 무덤에 가져간 것은 무엇인가요?',['꽃다발','향품','빵과 물'],1],
+['skystormer','왕의 자녀 (예수님과 아이들)','마가복음 10:13-16','예수님께 오려는 아이들과 부모들을 막은 사람들은 누구인가요?',['로마 군인들','성전의 제사장들','예수님의 제자들'],2],
+['skystormer','감사 드린 나병환자','누가복음 17:11-19','병이 나은 뒤 예수님께 돌아와 감사를 드린 사람은 어느 나라 사람인가요?',['사마리아 사람','유대 사람','로마 사람'],0],
+['skystormer','요한의 편지','요한계시록','사도 요한이 복음을 전했다는 이유로 갇혀 있던 섬은 어디인가요?',['밧모섬','그레데섬','구브로섬'],0],
+['skystormer','간수의 기쁨','사도행전 16:16-40','한밤중 감옥에서 바울과 실라는 무엇을 하고 있었나요?',['몰래 도망칠 길을 찾았다','기도하고 찬송했다','울면서 잠을 잤다'],1],
+['skystormer','베드로를 위해 기도한 교회','사도행전 12:1-17','문 밖에 온 베드로의 목소리를 듣고 놀라 집 안으로 달려간 여자아이는 누구인가요?',['다비다','로데','마리아'],1],
+['skystormer','왕의 자녀 (예수님과 아이들)','마가복음 10:13-16','예수님은 아이들에게 어떻게 해 주셨나요?',['빵과 물고기를 나눠 주셨다','선물을 하나씩 주셨다','머리 위에 손을 얹고 기도해 주셨다'],2],
+['skystormer','폭풍 가운데서도 용감한 바울','사도행전 27장','죄수가 된 바울이 재판을 받으려고 배를 타고 가던 곳은 어디인가요?',['예루살렘','로마','다메섹'],1],
+['skystormer','왕께 경배한 동방박사들','마태복음 2:1-12','동방박사들이 아기 예수님께 드린 보물은 무엇인가요?',['황금과 유향과 몰약','양과 염소와 소','은과 보석과 옷'],0],
+['skystormer','예수님을 만난 삭개오','누가복음 19:1-10','삭개오는 사람들에게서 훔친 돈을 몇 배로 갚겠다고 했나요?',['열 배','두 배','네 배'],2],
+['skystormer','부활하신 예수님을 만난 막달라 마리아','마가복음 16:1-4, 요한복음 20:1-18','무덤 밖에서 예수님을 처음 보았을 때 마리아는 예수님을 누구라고 생각했나요?',['동산지기','천사','제자 베드로'],0],
+['skystormer','폭풍 가운데서도 용감한 바울','사도행전 27장','배가 부서졌지만 해변에 무사히 도착한 사람은 모두 몇 명인가요?',['14명','76명','276명'],2],
+['skystormer','가난한 이웃의 친구 다비다','사도행전 9:36-43','죽은 다비다를 위해 기도해서 다시 살아나게 한 사람은 누구인가요?',['빌립','베드로','바울'],1],
+['skystormer','요한의 편지','요한계시록','요한이 본 하늘에서 내려오는 거룩한 성의 문들은 무엇으로 되어 있었나요?',['황금','진주','나무'],1],
+['skystormer','베드로를 위해 기도한 교회','사도행전 12:1-17','감옥에 갇힌 베드로를 밖으로 데리고 나온 것은 누구인가요?',['천사','로마 군인','교회 사람들'],0],
+['skystormer','간수의 기쁨','사도행전 16:16-40',"'어떻게 해야 구원을 받을 수 있습니까?'라는 간수의 질문에 바울은 무엇이라고 대답했나요?",['감옥을 잘 지키시오','성전에 제물을 바치시오','주 예수를 믿으시오'],2],
+['skystormer','복음을 전한 빌립','사도행전 8:26-40','빌립의 설명을 듣고 예수님을 믿게 된 에디오피아 관리는 무엇을 받았나요?',['세례(침례)','왕관','새 수레'],0],
+['skystormer','믿음을 갖게 된 백부장','마가복음 15:16-39 외','예수님이 돌아가신 뒤 백부장은 무엇이라고 말했나요?',['이 사람은 가짜 왕이다','이 예수는 정말로 하나님의 아들이다','이 사람은 선지자 엘리야다'],1]
+];
+
+/* ---------- 데이터 준비 ---------- */
+/* files: { '파일이름': csv텍스트 } */
+function buildBank(book, files) {
+  var bank = { book: book };
+  var nOpt = book.kind === 'sparks' ? 3 : 4;
+  bank.nOpt = nOpt;
+  bank.verses = parseCSV(files[book.file + '_verses.csv']).map(function (v) {
+    return {
+      id: v.ID, ref: v['책'] + ' ' + v['장절'], text: v['말씀'].replace(/\s+/g, ' '),
+      keys: (v['핵심단어'] || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean),
+      qn: v['질문번호'] || '', q: v['질문'] || '', an: v['답번호'] || '', a: v['답'] || ''
+    };
+  });
+  bank.verses.forEach(function (v) { v.tokens = v.text.split(' '); });
+  /* 같은 출처·같은 말씀이 두 번 있으면 하나만 */
+  var seenV = {};
+  bank.verses = bank.verses.filter(function (v) { var k = v.ref + '|' + v.text; if (seenV[k]) return false; seenV[k] = 1; return true; });
+  /* 두더지용 시작 문구: 앞 두 낱말 */
+  bank.verses.forEach(function (v) { v.opening = v.tokens.slice(0, Math.min(2, v.tokens.length)).join(' '); });
+  bank.words = parseCSV(files[book.file + '_words.csv']).map(function (w) {
+    return { id: w.ID, term: w['용어'], def: w['정의'] };
+  }).filter(function (w) { return w.term && w.def; });
+  /* 같은 용어가 두 번 있으면 하나만 */
+  var seenT = {};
+  bank.words = bank.words.filter(function (w) { if (seenT[w.term]) return false; seenT[w.term] = 1; return true; });
+
+  if (book.kind === 'tnt') {
+    var qa = {}, qs = {};
+    bank.verses.forEach(function (v) {
+      qs[v.qn] = v.q;
+      var k = v.qn + '-' + v.an;
+      if (!qa[k]) qa[k] = { id: k, qn: v.qn, q: v.q, an: v.an, a: v.a, refs: [] };
+      qa[k].refs.push(v.ref);
+    });
+    bank.answers = Object.keys(qa).map(function (k) { return qa[k]; });
+    bank.questions = Object.keys(qs).map(function (k) { return { qn: k, q: qs[k] }; });
+  }
+  if (book.order) {
+    var all = parseCSV(files['sparks_bible_books.csv']).map(function (b) {
+      return { t: b['구분'], name: b['책이름'], ab: b['약자'] };
+    });
+    bank.bible = book.order === 'nt' ? all.filter(function (b) { return b.t === '신약'; }) : all;
+  }
+  if (book.kind === 'sparks') {
+    bank.stories = STORIES.filter(function (s) { return s[0] === book.slug; }).map(function (s, i) {
+      return { id: book.slug + '-s' + i, name: s[1], range: s[2], q: s[3], opts: s[4], ans: s[5] };
+    });
+    var extra = [];
+    parseCSV(files[book.file + '_sparks.csv']).forEach(function (s, i) {
+      extra.push({ id: 'sp' + i, type: 'sparks', letter: s['글자'], en: s['영어'], ko: s['뜻'] });
+    });
+    var scope = {};
+    parseCSV(files['sparks_bible_scope.csv']).forEach(function (s) { if (s['핸드북'] === book.slug) scope[s['항목']] = s['값']; });
+    if (scope['창조6일'] === 'Y') {
+      parseCSV(files['sparks_creation_days.csv']).forEach(function (c) {
+        extra.push({ id: 'cr' + c['일'], type: 'creation', day: c['날'], what: c['창조물'] });
+      });
+    }
+    if (scope['권수문답'] === 'Y') {
+      parseCSV(files['sparks_bible_facts.csv']).forEach(function (f, i) {
+        if (f['핸드북'] === book.slug) extra.push({ id: 'bf' + i, type: 'fact', q: f['질문'], a: f['답'], kind: f['유형'] });
+      });
+    }
+    bank.extra = extra;
+  }
+  return bank;
+}
+
+/* ---------- 고르게 나눠 주는 덱 ---------- */
+function Deck(items, seed) {
+  this.items = items; this.r = rng(seed); this.queue = []; this.round = 0;
+}
+Deck.prototype.draw = function (n, exclude) {
+  exclude = exclude || {};
+  var out = [], skipped = [], guard = 0;
+  while (out.length < n && guard++ < 1000) {
+    if (!this.queue.length) { this.queue = shuffle(this.items, this.r); this.round++; }
+    var it = this.queue.shift();
+    if (exclude[it.id] || out.indexOf(it) >= 0) skipped.push(it); else out.push(it);
+  }
+  this.queue = skipped.concat(this.queue);
+  return out;
+};
+
+/* 날짜별 문항 대상 배치: 첫날부터 차례로 뽑아 고르게 돌아가게 */
+var _planCache = {};
+function planFor(bank) {
+  var slug = bank.book.slug;
+  if (_planCache[slug]) return _planCache[slug];
+  var base = PLAN_SEED + hashStr(slug) % 100000;
+  var dk = {
+    word: new Deck(bank.words, base + 1),
+    mem: new Deck(bank.verses, base + 2),
+    src: new Deck(bank.verses, base + 3),
+    order: bank.bible ? new Deck(bank.bible.map(function (b, i) { return { id: 'b' + i, i: i }; }), base + 4) : null,
+    qa1: bank.answers ? new Deck(bank.answers, base + 5) : null,
+    qa2: bank.answers ? new Deck(bank.answers, base + 6) : null,
+    ansRef: bank.answers ? new Deck(bank.answers, base + 7) : null,
+    story: bank.stories ? new Deck(bank.stories, base + 8) : null,
+    extra: bank.extra ? new Deck(bank.extra, base + 9) : null
+  };
+  var days = [];
+  for (var d = 0; d < TOTAL_DAYS; d++) {
+    var words = dk.word.draw(2);
+    var mem = dk.mem.draw(3);
+    var ex = {}; mem.forEach(function (v) { ex[v.id] = 1; });
+    var src = dk.src.draw(2, ex);
+    var day = { words: words, mem: mem, src: src };
+    if (dk.order) day.order = dk.order.draw(1)[0];
+    if (dk.qa1) {
+      day.qa1 = dk.qa1.draw(1)[0];
+      var e2 = {}; e2[day.qa1.id] = 1;
+      day.qa2 = dk.qa2.draw(1, e2)[0];
+      e2[day.qa2.id] = 1;
+      day.ansRef = dk.ansRef.draw(1, e2)[0];
+    }
+    if (dk.story) day.story = dk.story.draw(1)[0];
+    if (dk.extra) day.extra = dk.extra.draw(1)[0];
+    days.push(day);
+  }
+  _planCache[slug] = days;
+  return days;
+}
+
+/* ---------- 문항 만들기 ---------- */
+function uniq(arr) { var s = {}; return arr.filter(function (x) { if (s[x]) return false; s[x] = 1; return true; }); }
+function makeOptions(correct, pool, n, r) {
+  var others = shuffle(uniq(pool.filter(function (x) { return x && x !== correct; })), r).slice(0, n - 1);
+  var opts = shuffle([correct].concat(others), r);
+  return { opts: opts, ans: opts.indexOf(correct) };
+}
+function short(s, n) { return s.length > n ? s.slice(0, n) + '…' : s; }
+
+function makeQuiz(bank, date) {
+  var book = bank.book, n = bank.nOpt;
+  var dn = dayNumber(date);
+  if (dn < 1 || dn > TOTAL_DAYS) return null;
+  var seed = daySeed(book.slug, date);
+  var r = rng(seed);
+  var day = planFor(bank)[dn - 1];
+  var slots = book.kind === 'sparks' ? SLOTS.sparks : (book.order ? SLOTS.tntOrder : SLOTS.tnt);
+  var wi = 0, mi = 0, si = 0;
+  var qs = slots.map(function (type) {
+    var q = { type: type, cat: CAT[type] };
+    var o;
+    switch (type) {
+      case 'wordDef':
+        var w = day.words[wi++];
+        q.prompt = "'" + w.term + "'의 뜻은 무엇일까요?";
+        o = makeOptions(w.def, bank.words.map(function (x) { return x.def; }), n, r);
+        q.opts = o.opts; q.ans = o.ans; q.key = w.id; break;
+      case 'defWord':
+        var w2 = day.words[wi++];
+        q.prompt = "뜻이 '" + w2.def + "'인 낱말은 무엇일까요?";
+        o = makeOptions(w2.term, bank.words.map(function (x) { return x.term; }), n, r);
+        q.opts = o.opts; q.ans = o.ans; q.key = w2.id; break;
+      case 'mole':
+        var v = day.src[si++];
+        q.prompt = v.ref;
+        q.ref = v.ref;
+        q.answerText = v.opening;
+        q.full = v.text;
+        var others = uniq(shuffle(bank.verses, r).map(function (x) { return x.opening; })
+          .filter(function (x) { return x !== v.opening; })).slice(0, 7);
+        q.moles = shuffle([v.opening].concat(others), r);
+        q.ans = q.moles.indexOf(v.opening);
+        q.key = v.id; break;
+      case 'ansRef':
+        var a = day.ansRef;
+        q.prompt = '이 답의 근거가 되는 말씀은 어디에 있을까요?';
+        q.sub = '[대질문 ' + a.qn + '] 답 ' + a.an + '. ' + a.a;
+        var right = pick(a.refs, r);
+        o = makeOptions(right, bank.verses.filter(function (x) { return a.refs.indexOf(x.ref) < 0; }).map(function (x) { return x.ref; }), n, r);
+        q.opts = o.opts; q.ans = o.ans; q.key = a.id; break;
+      case 'order':
+        Object.assign(q, makeOrderQ(bank, day.order.i, r, n)); q.key = day.order.id; break;
+      case 'blank':
+        Object.assign(q, makeBlankQ(bank, day.mem[mi++], r, n)); break;
+      case 'tail':
+        Object.assign(q, makeTailQ(bank, day.mem[mi++], r, n)); break;
+      case 'arrange':
+        Object.assign(q, makeArrangeQ(bank, day.mem[mi++], r)); break;
+      case 'ansOfQ':
+        var a1 = day.qa1;
+        q.prompt = '[대질문 ' + a1.qn + '] ' + a1.q;
+        q.sub = '이 질문의 답 ' + a1.an + '번은 무엇일까요?';
+        var same = bank.answers.filter(function (x) { return x.qn === a1.qn; }).map(function (x) { return x.a; });
+        var pool = shuffle(same, r).concat(shuffle(bank.answers.map(function (x) { return x.a; }), r));
+        var others2 = uniq(pool.filter(function (x) { return x !== a1.a; })).slice(0, n - 1);
+        q.opts = shuffle([a1.a].concat(others2), r); q.ans = q.opts.indexOf(a1.a); q.key = a1.id; break;
+      case 'qOfAns':
+        var a2 = day.qa2;
+        q.prompt = '다음 답은 어느 대질문의 답일까요?';
+        q.sub = a2.a;
+        var qopts = bank.questions.map(function (x) { return '[대질문 ' + x.qn + '] ' + x.q; });
+        var corr = '[대질문 ' + a2.qn + '] ' + a2.q;
+        q.opts = qopts.slice(0, n); q.ans = qopts.indexOf(corr); /* 질문 순서대로 보여 줌 */
+        q.key = a2.id; break;
+      case 'story':
+        var s = day.story;
+        q.prompt = s.q; q.sub = '성경실화 · ' + s.name + ' (' + s.range + ')';
+        var idx = shuffle([0, 1, 2], r);
+        q.opts = idx.map(function (k) { return s.opts[k]; }); q.ans = idx.indexOf(s.ans); q.key = s.id; break;
+      case 'extra':
+        Object.assign(q, makeExtraQ(bank, day.extra, r, n)); q.key = day.extra.id; break;
+    }
+    return q;
+  });
+  return { slug: book.slug, date: date, day: dn, seed: seed, questions: qs };
+}
+
+function makeOrderQ(bank, i, r, n) {
+  var B = bank.bible, b = B[i], q = {};
+  var kinds = ['next', 'abbr', 'name', 'between'];
+  if (i === B.length - 1) kinds = ['abbr', 'name', 'prev'];
+  if (i === 0) kinds = ['abbr', 'name', 'next'];
+  var k = pick(kinds, r);
+  var near = function (j) { return B.slice(Math.max(0, j - 4), j + 5); };
+  var o;
+  if (k === 'next') {
+    q.prompt = "'" + b.name + "' 다음에 오는 성경은?";
+    var c = B[i + 1].name;
+    o = makeOptions(c, near(i).map(function (x) { return x.name; }).filter(function (x) { return x !== b.name; }), n, r);
+  } else if (k === 'prev') {
+    q.prompt = "'" + b.name + "' 바로 앞에 오는 성경은?";
+    var c2 = B[i - 1].name;
+    o = makeOptions(c2, near(i).map(function (x) { return x.name; }).filter(function (x) { return x !== b.name; }), n, r);
+  } else if (k === 'between') {
+    q.prompt = "'" + B[i - 1].name + "'와(과) '" + B[i + 1].name + "' 사이에 있는 성경은?";
+    o = makeOptions(b.name, near(i).map(function (x) { return x.name; }).filter(function (x) { return x !== B[i - 1].name && x !== B[i + 1].name; }), n, r);
+  } else if (k === 'abbr') {
+    q.prompt = "'" + b.name + "'의 약자는?";
+    var wrongSame = b.name.slice(0, 1) === b.ab ? b.name.slice(0, 2) : b.name.slice(0, 1);
+    var pool = near(i).map(function (x) { return x.ab; });
+    if (wrongSame !== b.ab) {
+      o = makeOptions(b.ab, pool.filter(function (x) { return x !== wrongSame; }), n - 1, r);
+      var at = Math.floor(r() * (o.opts.length + 1));
+      o.opts.splice(at, 0, wrongSame); o.ans = o.opts.indexOf(b.ab);
+    } else o = makeOptions(b.ab, pool, n, r);
+  } else {
+    q.prompt = "약자 '" + b.ab + "'는 어떤 성경일까요?";
+    o = makeOptions(b.name, near(i).map(function (x) { return x.name; }), n, r);
+  }
+  q.opts = o.opts; q.ans = o.ans;
+  return q;
+}
+
+function makeBlankQ(bank, v, r, n) {
+  var keys = v.keys.filter(function (k) { return v.text.indexOf(k) >= 0; });
+  var key;
+  if (keys.length) key = pick(keys, r);
+  else key = pick(v.tokens.filter(function (t) { return t.length >= 2; }), r) || v.tokens[0];
+  var pos = v.text.indexOf(key);
+  var allKeys = [];
+  bank.verses.forEach(function (x) { if (x !== v) x.keys.forEach(function (k) { allKeys.push(k); }); });
+  allKeys = allKeys.filter(function (k) { return v.text.indexOf(k) < 0; });
+  var o = makeOptions(key, allKeys, n, r);
+  return {
+    prompt: '빈칸에 들어갈 말은 무엇일까요?', ref: v.ref,
+    before: v.text.slice(0, pos), after: v.text.slice(pos + key.length),
+    opts: o.opts, ans: o.ans, key: v.id, full: v.text
+  };
+}
+
+function tailLen(v, sparks) {
+  var t = v.tokens.length;
+  return Math.max(1, Math.min(sparks ? 3 : 4, Math.floor(t / 2)));
+}
+function makeTailQ(bank, v, r, n) {
+  var sp = bank.book.kind === 'sparks';
+  var k = tailLen(v, sp);
+  var head = v.tokens.slice(0, v.tokens.length - k).join(' ');
+  var tail = v.tokens.slice(v.tokens.length - k).join(' ');
+  var pool = bank.verses.filter(function (x) { return x !== v; }).map(function (x) {
+    return x.tokens.slice(x.tokens.length - tailLen(x, sp)).join(' ');
+  });
+  var o = makeOptions(tail, pool, n, r);
+  return { prompt: '이어지는 말씀은 무엇일까요?', ref: v.ref, head: head, opts: o.opts, ans: o.ans, key: v.id, full: v.text };
+}
+
+function makeArrangeQ(bank, v, r) {
+  var sp = bank.book.kind === 'sparks';
+  var w = Math.min(sp ? 4 : 6, v.tokens.length);
+  var start = Math.floor(r() * (v.tokens.length - w + 1));
+  var chunk = v.tokens.slice(start, start + w);
+  var tiles = shuffle(chunk, r), guard = 0;
+  while (tiles.join(' ') === chunk.join(' ') && guard++ < 20) tiles = shuffle(chunk, r);
+  return {
+    prompt: '말씀 순서대로 낱말을 눌러 보세요.', ref: v.ref,
+    before: v.tokens.slice(0, start).join(' '), after: v.tokens.slice(start + w).join(' '),
+    tiles: tiles, answer: chunk, key: v.id, full: v.text
+  };
+}
+
+function makeExtraQ(bank, e, r, n) {
+  var ex = bank.extra, o, q = {};
+  if (e.type === 'sparks') {
+    q.cat = 'SPARKS';
+    q.prompt = "SPARKS의 '" + e.letter + "'는 " + e.en + '. 무슨 뜻일까요?';
+    o = makeOptions(e.ko, ex.filter(function (x) { return x.type === 'sparks'; }).map(function (x) { return x.ko; }), n, r);
+  } else if (e.type === 'creation') {
+    q.cat = '창조';
+    q.prompt = e.day + '에 하나님이 만드신 것은 무엇일까요?';
+    o = makeOptions(e.what, ex.filter(function (x) { return x.type === 'creation'; }).map(function (x) { return x.what; }), n, r);
+  } else {
+    q.cat = '성경';
+    q.prompt = e.q;
+    var pool = ex.filter(function (x) { return x.type === 'fact' && x.kind === e.kind; }).map(function (x) { return x.a; });
+    if (e.kind === '권수') pool = pool.concat(['12권', '40권', '29권']);
+    else pool = pool.concat(ex.filter(function (x) { return x.type === 'fact'; }).map(function (x) { return x.a; }));
+    o = makeOptions(e.a, pool, n, r);
+  }
+  q.opts = o.opts; q.ans = o.ans;
+  return q;
+}
+
+/* ---------- 채점 ---------- */
+function isCorrect(q, resp) {
+  if (resp == null) return false;
+  if (q.type === 'arrange') return resp.join(' ') === q.answer.join(' ');
+  return resp === q.ans;
+}
+
+
+</script>
+<script>
+/* ===== 화면 ===== */
+var $app = document.getElementById('app');
+var files = {};
+var bankCache = {};
+var S = { user: null, rank: null, rankTab: 'daily' };
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function bookOf(slug) { return BOOKS.filter(function (b) { return b.slug === slug; })[0]; }
+function fmtDate(d) {
+  var t = new Date(d + 'T00:00:00Z');
+  return (t.getUTCMonth() + 1) + '월 ' + t.getUTCDate() + '일 (' + '일월화수목금토'[t.getUTCDay()] + ')';
+}
+function fmtShort(d) { var t = new Date(d + 'T00:00:00Z'); return (t.getUTCMonth() + 1) + '/' + t.getUTCDate(); }
+function fmtSec(s) { s = Math.round(s); return Math.floor(s / 60) + '분 ' + ('0' + s % 60).slice(-2) + '초'; }
+function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
+function forget(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+/* ---------- 서버 ---------- */
+function api(body) {
+  if (!API_URL) return Promise.reject(new Error('랭킹 서버가 아직 연결되지 않았어요.'));
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (!j.ok) throw new Error(j.error || '서버 오류'); return j; });
+}
+
+/* ---------- 데이터 ---------- */
+function loadBank(slug) {
+  if (bankCache[slug]) return Promise.resolve(bankCache[slug]);
+  var b = bookOf(slug);
+  var need = [b.file + '_verses.csv', b.file + '_words.csv'];
+  if (b.order) need.push('sparks_bible_books.csv');
+  if (b.kind === 'sparks') need.push(b.file + '_sparks.csv', 'sparks_bible_scope.csv', 'sparks_creation_days.csv', 'sparks_bible_facts.csv');
+  return Promise.all(need.filter(function (f) { return !files[f]; }).map(function (f) {
+    return fetch(DATA_DIR + f).then(function (r) { if (!r.ok) throw new Error(f + ' 파일을 못 읽었어요.'); return r.text(); })
+      .then(function (t) { files[f] = t; });
+  })).then(function () { return (bankCache[slug] = buildBank(b, files)); });
+}
+
+/* ---------- 공통 틀 ---------- */
+function frame(inner, opts) {
+  opts = opts || {};
+  var dleft = dayDiff(kstToday(), END_DATE);
+  var badge = dleft > 0 ? 'D-' + dleft : (dleft === 0 ? 'D-DAY' : '');
+  $app.innerHTML =
+    '<header class="top"><div class="brand"><span class="logo">✦</span> 성경퀴즈 매일 도전</div>' +
+    (badge ? '<div class="dday" title="1월 16일 대회까지">' + badge + '</div>' : '') + '</header>' +
+    '<main class="' + (opts.cls || '') + '">' + inner + '</main>';
+}
+
+/* ---------- 가입 / 로그인 ---------- */
+function showAuth(mode, msg) {
+  mode = mode || 'signup';
+  var bookOpts = BOOKS.map(function (b) { return '<option value="' + b.slug + '">' + esc(b.name) + '</option>'; }).join('');
+  frame(
+    '<section class="card auth">' +
+    '<div class="tabs"><button class="tab ' + (mode === 'signup' ? 'on' : '') + '" data-m="signup">처음이에요</button>' +
+    '<button class="tab ' + (mode === 'login' ? 'on' : '') + '" data-m="login">가입했어요</button></div>' +
+    '<form id="af">' +
+    '<label>별명<input name="nick" maxlength="10" autocomplete="off" placeholder="랭킹에 보일 이름" required></label>' +
+    '<label>비밀번호 (숫자 4자리)<input name="pin" inputmode="numeric" pattern="\\d{4}" maxlength="4" autocomplete="off" placeholder="••••" required></label>' +
+    (mode === 'signup' ? '<label>내 핸드북<select name="book" required><option value="">골라 주세요</option>' + bookOpts + '</select></label>' +
+      '<p class="hint">랭킹에는 별명만 보여요. 실명을 쓰고 싶으면 별명에 이름을 넣어도 돼요.</p>' : '') +
+    (msg ? '<p class="err">' + esc(msg) + '</p>' : '') +
+    '<button class="btn big" type="submit">' + (mode === 'signup' ? '가입하고 시작하기' : '들어가기') + '</button>' +
+    '</form></section>' +
+    (API_URL ? '' : '<p class="note">아직 랭킹 서버(구글 시트)가 연결되지 않아, 이 기기에서만 연습할 수 있어요.</p>')
+  );
+  $app.querySelectorAll('.tab').forEach(function (t) { t.onclick = function () { showAuth(t.dataset.m); }; });
+  document.getElementById('af').onsubmit = function (e) {
+    e.preventDefault();
+    var f = e.target, nick = f.nick.value.trim(), pin = f.pin.value.trim(), book = f.book ? f.book.value : null;
+    if (!/^\d{4}$/.test(pin)) return showAuth(mode, '비밀번호는 숫자 4자리예요.');
+    var btn = f.querySelector('button'); btn.disabled = true; btn.textContent = '잠깐만요…';
+    var done = function (u) { S.user = u; store('awq-user', u); showHome(); };
+    if (!API_URL) return done({ nick: nick, pin: pin, book: book || (store('awq-user') || {}).book || 'adventure1', local: true });
+    api({ action: mode, nick: nick, pin: pin, book: book })
+      .then(function (j) { done({ nick: j.nick, pin: pin, book: j.book }); })
+      .catch(function (err) { showAuth(mode, err.message); });
+  };
+}
+
+/* ---------- 홈 ---------- */
+function doneKey(date) { return 'awq-done:' + S.user.nick + ':' + date; }
+
+function showHome() {
+  S.screen = 'home';
+  var u = S.user, b = bookOf(u.book), today = kstToday();
+  var dn = dayNumber(today);
+  var started = dn >= 1, ended = dn > TOTAL_DAYS;
+  var mine = store(doneKey(today));
+  var todayHtml;
+  if (!started) {
+    todayHtml = '<div class="today"><div class="tlabel">' + fmtDate(START_DATE) + '부터 시작해요</div>' +
+      '<p>첫날 문제를 미리 풀어 볼 수 있어요. (연습이라 랭킹에는 안 들어가요)</p>' +
+      '<button class="btn big" data-play="' + START_DATE + '">1일째 미리 풀기</button></div>';
+  } else if (ended) {
+    todayHtml = '<div class="today"><div class="tlabel">대회 준비 기간이 끝났어요</div><p>지난 문제는 아래에서 다시 풀 수 있어요.</p></div>';
+  } else if (mine) {
+    todayHtml = '<div class="today done"><div class="tlabel">' + fmtDate(today) + ' · ' + dn + '일째 / ' + TOTAL_DAYS + '</div>' +
+      '<div class="score">' + mine.score + '<small>점</small></div><p>오늘 문제 완료! ' + fmtSec(mine.ms / 1000) + (mine.pending ? ' · 랭킹 올리는 중…' : '') + '</p>' +
+      '<button class="btn ghost" data-play="' + today + '">다시 풀기 (연습)</button></div>';
+  } else {
+    todayHtml = '<div class="today"><div class="tlabel">' + fmtDate(today) + ' · ' + dn + '일째 / ' + TOTAL_DAYS + '</div>' +
+      '<p>단어 · 출처 · ' + (b.kind === 'sparks' ? '성경 · 암송 · 성경실화' : (b.order ? '성경 · 암송 · 질문과 답' : '암송 · 질문과 답')) + ' 10문제</p>' +
+      '<button class="btn big" data-play="' + today + '">오늘 문제 풀기</button>' +
+      '<p class="hint">처음 푼 점수가 랭킹에 올라가요. 같은 점수면 더 빨리 푼 사람이 앞!</p></div>';
+  }
+  var past = [];
+  var last = Math.min(dn - 1, TOTAL_DAYS);
+  for (var i = last; i >= 1; i--) {
+    var d = addDays(START_DATE, i - 1), m = store(doneKey(d));
+    past.push('<button class="chip ' + (m ? 'ok' : '') + '" data-play="' + d + '">' + fmtShort(d) + (m ? ' ✓' : '') + '</button>');
+  }
+  frame(
+    '<section class="hello"><div><b>' + esc(u.nick) + '</b>님, 반가워요!</div>' +
+    '<div class="me"><span>' + esc(b.name) + '</span> <button class="link" id="chbook">바꾸기</button> · <button class="link" id="logout">나가기</button></div></section>' +
+    '<section class="card">' + todayHtml + '</section>' +
+    '<section class="card"><div class="tabs small"><button class="tab ' + (S.rankTab === 'daily' ? 'on' : '') + '" data-r="daily">오늘 랭킹</button>' +
+    '<button class="tab ' + (S.rankTab === 'weekly' ? 'on' : '') + '" data-r="weekly">이번 주 랭킹</button></div><div id="rank">' + rankHtml() + '</div></section>' +
+    (past.length ? '<section class="card"><h3>지난 문제 다시 풀기 <small>연습</small></h3><div class="chips">' + past.join('') + '</div></section>' : '')
+  );
+  $app.querySelectorAll('[data-play]').forEach(function (x) { x.onclick = function () { startQuiz(x.dataset.play); }; });
+  $app.querySelectorAll('[data-r]').forEach(function (x) {
+    x.onclick = function () {
+      S.rankTab = x.dataset.r;
+      $app.querySelectorAll('[data-r]').forEach(function (y) { y.classList.toggle('on', y === x); });
+      document.getElementById('rank').innerHTML = rankHtml();
+    };
+  });
+  document.getElementById('logout').onclick = function () { if (confirm('이 기기에서 나갈까요?')) { forget('awq-user'); S.user = null; showAuth('login'); } };
+  document.getElementById('chbook').onclick = changeBook;
+  if (!S.rankLoading) refreshRank();
+}
+
+function changeBook() {
+  var u = S.user;
+  var list = BOOKS.map(function (b, i) { return (i + 1) + '. ' + b.name; }).join('\n');
+  var a = prompt('핸드북 번호를 적어 주세요.\n' + list);
+  var b = BOOKS[parseInt(a, 10) - 1];
+  if (!b) return;
+  var apply = function () { u.book = b.slug; store('awq-user', u); showHome(); };
+  if (!API_URL || u.local) return apply();
+  api({ action: 'setBook', nick: u.nick, pin: u.pin, book: b.slug }).then(apply).catch(function (e) { alert(e.message); });
+}
+
+function rankHtml() {
+  if (!API_URL) return '<p class="muted">랭킹 서버가 연결되면 여기에 순위가 보여요.</p>';
+  var R = S.rank;
+  if (!R) return '<p class="muted">불러오는 중…</p>';
+  if (R.error) return '<p class="muted">' + esc(R.error) + '</p>';
+  var list = S.rankTab === 'daily' ? R.daily : R.weekly;
+  var head = S.rankTab === 'daily' ? '<p class="muted">' + fmtDate(R.date) + '</p>'
+    : '<p class="muted">' + fmtShort(R.week[0]) + ' ~ ' + fmtShort(R.week[1]) + ' 합계</p>';
+  if (!list.length) return head + '<p class="muted">아직 아무도 안 풀었어요. 첫 번째가 되어 보세요!</p>';
+  var prev = null, rank = 0;
+  return head + '<ol class="rank">' + list.map(function (r, i) {
+    var k = r.score + '|' + r.sec; if (k !== prev) rank = i + 1; prev = k;
+    var medal = rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : rank;
+    return '<li class="' + (r.nick === S.user.nick ? 'mine' : '') + '"><span class="no">' + medal + '</span><span class="nm">' + esc(r.nick) + '</span>' +
+      '<span class="pt">' + r.score + '점</span><span class="tm">' + (S.rankTab === 'weekly' ? r.days + '일 · ' : '') + fmtSec(r.sec) + '</span></li>';
+  }).join('') + '</ol>';
+}
+
+function refreshRank() {
+  if (!API_URL) return;
+  S.rankLoading = true;
+  var today = kstToday();
+  var d = today < START_DATE ? START_DATE : (today > END_DATE ? END_DATE : today);
+  retryPending().then(function () { return api({ action: 'rank', date: d }); })
+    .then(function (j) {
+      S.rank = j;
+      /* 서버 기록으로 오늘 완료 여부 맞추기 */
+      j.daily.forEach(function (r) {
+        if (r.nick === S.user.nick && !store(doneKey(j.date))) store(doneKey(j.date), { score: r.score, ms: r.sec * 1000 });
+      });
+    })
+    .catch(function (e) { S.rank = { error: '랭킹을 못 불러왔어요: ' + e.message }; })
+    .then(function () { S.rankLoading = false; var el = document.getElementById('rank'); if (el && S.screen === 'home') { el.innerHTML = rankHtml(); } });
+}
+
+function retryPending() {
+  var today = kstToday(), m = S.user && store(doneKey(today));
+  if (!m || !m.pending || !API_URL || S.user.local) return Promise.resolve();
+  return sendScore(today, m);
+}
+function sendScore(date, m) {
+  var u = S.user;
+  return api({ action: 'submit', nick: u.nick, pin: u.pin, book: u.book, date: date, correct: m.correct, ms: m.ms })
+    .then(function () { m.pending = false; store(doneKey(date), m); return true; })
+    .catch(function (e) {
+      if (/오늘 문제만|기간이 아니/.test(e.message)) { m.pending = false; m.note = e.message; store(doneKey(date), m); }
+      return false;
+    });
+}
+
+/* ---------- 문제 풀기 ---------- */
+var Q = null;
+function startQuiz(date) {
+  S.screen = 'quiz';
+  frame('<p class="muted center">문제를 준비하고 있어요…</p>');
+  loadBank(S.user.book).then(function (bank) {
+    var quiz = makeQuiz(bank, date);
+    var today = kstToday();
+    var official = date === today && !store(doneKey(date)) && dayNumber(date) >= 1 && dayNumber(date) <= TOTAL_DAYS;
+    Q = { bank: bank, quiz: quiz, date: date, i: 0, resp: [], ok: [], official: official, t0: Date.now(), sparks: bank.book.kind === 'sparks' };
+    renderQ();
+  }).catch(function (e) { frame('<section class="card"><p class="err">' + esc(e.message) + '</p><button class="btn" onclick="showHome()">처음으로</button></section>'); });
+}
+
+function qHead(q) {
+  var n = Q.quiz.questions.length;
+  var dots = Q.quiz.questions.map(function (_, k) {
+    return '<i class="' + (k < Q.i ? (Q.ok[k] ? 'g' : 'r') : (k === Q.i ? 'cur' : '')) + '"></i>';
+  }).join('');
+  return '<div class="qtop"><button class="link" id="quit">✕ 그만</button><div class="dots">' + dots + '</div><div class="qn">' + (Q.i + 1) + '/' + n + '</div></div>' +
+    '<div class="cat c-' + q.type + '">' + esc(q.cat) + '</div>' +
+    (Q.official ? '' : '<div class="practice">연습</div>');
+}
+
+function renderQ() {
+  var q = Q.quiz.questions[Q.i];
+  var body = '';
+  if (q.type === 'mole') body = moleHtml(q);
+  else if (q.type === 'arrange') body = arrangeHtml(q);
+  else {
+    body = '<h2 class="prompt">' + esc(q.prompt) + '</h2>';
+    if (q.sub) body += '<p class="sub">' + esc(q.sub) + '</p>';
+    if (q.type === 'blank') body += '<blockquote>' + esc(q.before) + '<span class="hole">(　　?　　)</span>' + esc(q.after) + '<cite>' + esc(q.ref) + '</cite></blockquote>';
+    if (q.type === 'tail') body += '<blockquote>' + esc(q.head) + ' <span class="hole">…?</span><cite>' + esc(q.ref) + '</cite></blockquote>';
+    body += '<div class="opts ' + (Q.sparks ? 'big' : '') + '">' + q.opts.map(function (o, k) {
+      return '<button class="opt" data-k="' + k + '"><span class="ok-mark">' + (Q.sparks ? '가나다'[k] : k + 1) + '</span>' + esc(o) + '</button>';
+    }).join('') + '</div>';
+  }
+  frame(qHead(q) + '<section class="qbody">' + body + '<div id="fb"></div></section>', { cls: 'quiz' });
+  document.getElementById('quit').onclick = function () {
+    if (!Q.official || confirm('그만두면 오늘 기록이 남지 않아요. 다시 들어오면 처음부터 풀 수 있어요. 그만둘까요?')) { stopMole(); showHome(); }
+  };
+  if (q.type === 'mole') startMole(q);
+  else if (q.type === 'arrange') bindArrange(q);
+  else $app.querySelectorAll('.opt').forEach(function (b) {
+    b.onclick = function () {
+      var k = +b.dataset.k;
+      $app.querySelectorAll('.opt').forEach(function (x, j) {
+        x.disabled = true;
+        if (j === q.ans) x.classList.add('right');
+        else if (j === k) x.classList.add('wrong');
+      });
+      answer(k);
+    };
+  });
+}
+
+function answer(resp) {
+  var q = Q.quiz.questions[Q.i];
+  var ok = isCorrect(q, resp);
+  Q.resp[Q.i] = resp; Q.ok[Q.i] = ok;
+  var right = q.type === 'mole' ? q.answerText + ' …' : (q.type === 'arrange' ? q.answer.join(' ') : q.opts[q.ans]);
+  var more = q.full ? '<p class="verse">' + esc(q.full) + ' <cite>' + esc(q.ref || '') + '</cite></p>' : '';
+  var last = Q.i === Q.quiz.questions.length - 1;
+  if (last) Q.ms = Date.now() - Q.t0;
+  document.getElementById('fb').innerHTML = '<div class="fb ' + (ok ? 'good' : 'bad') + '">' +
+    '<b>' + (ok ? pick(['정답이에요!', '잘했어요!', '맞았어요!', '훌륭해요!'], Math.random) : (resp == null ? '시간이 다 됐어요' : '아쉬워요')) + '</b>' +
+    (ok ? '' : '<p>정답: ' + esc(right) + '</p>') + more +
+    '<button class="btn" id="next">' + (last ? '결과 보기' : '다음 문제') + '</button></div>';
+  var nb = document.getElementById('next');
+  nb.onclick = function () { if (last) finish(); else { Q.i++; renderQ(); } };
+  nb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/* ---------- 두더지 (출처) ---------- */
+var M = null;
+function moleHtml(q) {
+  var holes = '';
+  for (var h = 0; h < 9; h++) holes += '<div class="hole-cell" data-h="' + h + '"><div class="mound"></div><button class="mole" tabindex="-1"></button></div>';
+  return '<h2 class="prompt">이 출처의 말씀은 어떻게 시작할까요?</h2><div class="refbig">' + esc(q.ref) + '</div>' +
+    '<p class="sub">맞는 시작 문구가 튀어나오면 눌러요! 한 번만 누를 수 있어요.</p>' +
+    '<div class="timer"><i id="tbar"></i></div><div class="field">' + holes + '</div>';
+}
+function startMole(q) {
+  var limit = Q.sparks ? 22000 : 16000, up = Q.sparks ? 2300 : 1700, maxUp = Q.sparks ? 2 : 3;
+  var others = q.moles.map(function (_, k) { return k; }).filter(function (k) { return k !== q.ans; });
+  var seq = [], oi = 0;
+  for (var s = 0; s < 40; s++) { if (s % 3 === 1) seq.push(q.ans); else seq.push(others[oi++ % others.length]); }
+  M = { q: q, t0: Date.now(), active: {}, seq: seq, si: 0, done: false, lastSpawn: 0 };
+  var cells = $app.querySelectorAll('.hole-cell');
+  cells.forEach(function (c) {
+    c.querySelector('.mole').onclick = function () {
+      if (M.done) return;
+      var a = M.active[c.dataset.h]; if (!a) return;
+      M.done = true; stopMole(true);
+      c.classList.add(a.k === q.ans ? 'hit-good' : 'hit-bad');
+      revealMole(q);
+      answer(a.k === q.ans ? q.ans : -1);
+    };
+  });
+  M.timer = setInterval(function () {
+    var now = Date.now(), el = now - M.t0;
+    var bar = document.getElementById('tbar'); if (bar) bar.style.width = Math.max(0, 100 - el / limit * 100) + '%';
+    if (el >= limit) { M.done = true; stopMole(true); revealMole(q); answer(null); return; }
+    Object.keys(M.active).forEach(function (h) { if (M.active[h].until < now) { hideMole(h); } });
+    var n = Object.keys(M.active).length;
+    if (n < maxUp && now - M.lastSpawn > (Q.sparks ? 650 : 450)) {
+      var showing = Object.keys(M.active).map(function (h) { return M.active[h].k; });
+      var k = M.seq[M.si % M.seq.length];
+      if (showing.indexOf(k) >= 0) { M.si++; return; }
+      var free = []; for (var h = 0; h < 9; h++) if (!M.active[h] && !(M.recent && M.recent[h] > now)) free.push(h);
+      if (!free.length) return;
+      var hh = free[Math.floor(Math.random() * free.length)];
+      M.si++; M.lastSpawn = now;
+      M.active[hh] = { k: k, until: now + up };
+      var c = cells[hh], btn = c.querySelector('.mole');
+      btn.textContent = q.moles[k]; c.classList.add('up');
+    }
+  }, 80);
+}
+function hideMole(h) {
+  var c = $app.querySelectorAll('.hole-cell')[h];
+  if (c) c.classList.remove('up');
+  delete M.active[h];
+  M.recent = M.recent || {}; M.recent[h] = Date.now() + 300;
+}
+function stopMole(keep) { if (M && M.timer) { clearInterval(M.timer); M.timer = null; } if (!keep) M = null; }
+function revealMole(q) {
+  /* 맞는 두더지를 보여 주고 나머지는 내림 */
+  var cells = $app.querySelectorAll('.hole-cell'), shown = false;
+  Object.keys(M.active).forEach(function (h) {
+    if (M.active[h].k === q.ans) { cells[h].classList.add('answer'); shown = true; }
+    else if (!cells[h].classList.contains('hit-bad')) cells[h].classList.remove('up');
+  });
+  if (!shown) {
+    var free = [4, 0, 2, 6, 8, 1, 3, 5, 7].filter(function (h) { return !cells[h].classList.contains('up'); });
+    var h = free[0]; cells[h].querySelector('.mole').textContent = q.moles[q.ans]; cells[h].classList.add('up', 'answer');
+  }
+}
+
+/* ---------- 순서 맞추기 ---------- */
+function arrangeHtml(q) {
+  return '<h2 class="prompt">' + esc(q.prompt) + '</h2>' +
+    '<blockquote class="arr">' + (q.before ? esc(q.before) + ' ' : '') + '<span id="slots"></span>' + (q.after ? ' ' + esc(q.after) : '') + '<cite>' + esc(q.ref) + '</cite></blockquote>' +
+    '<div class="tiles">' + q.tiles.map(function (t, k) { return '<button class="tile" data-k="' + k + '">' + esc(t) + '</button>'; }).join('') + '</div>' +
+    '<div class="row"><button class="btn ghost" id="undo">하나 빼기</button><button class="btn" id="chk" disabled>확인</button></div>';
+}
+function bindArrange(q) {
+  var picked = [];
+  var draw = function () {
+    var sl = document.getElementById('slots');
+    var html = '';
+    for (var i = 0; i < q.tiles.length; i++) html += picked[i] != null ? '<span class="slot fill">' + esc(q.tiles[picked[i]]) + '</span> ' : '<span class="slot"></span> ';
+    sl.innerHTML = html;
+    $app.querySelectorAll('.tile').forEach(function (t) { t.disabled = picked.indexOf(+t.dataset.k) >= 0; });
+    document.getElementById('chk').disabled = picked.length !== q.tiles.length;
+  };
+  $app.querySelectorAll('.tile').forEach(function (t) { t.onclick = function () { picked.push(+t.dataset.k); draw(); }; });
+  document.getElementById('undo').onclick = function () { picked.pop(); draw(); };
+  document.getElementById('chk').onclick = function () {
+    var resp = picked.map(function (k) { return q.tiles[k]; });
+    $app.querySelectorAll('.tile, #undo, #chk').forEach(function (b) { b.disabled = true; });
+    document.getElementById('slots').classList.add(isCorrect(q, resp) ? 'good' : 'bad');
+    answer(resp);
+  };
+  draw();
+}
+
+/* ---------- 결과 ---------- */
+function finish() {
+  S.screen = 'result';
+  var correct = Q.ok.filter(Boolean).length, score = correct * 10, ms = Q.ms;
+  var rec = { score: score, correct: correct, ms: ms };
+  var status = '';
+  if (Q.official) {
+    if (API_URL && !S.user.local) { rec.pending = true; status = '<p id="sendst" class="muted">랭킹에 올리는 중…</p>'; }
+    else status = '<p class="muted">랭킹 서버가 연결되지 않아 이 기기에만 기록했어요.</p>';
+    store(doneKey(Q.date), rec);
+  } else status = '<p class="muted">연습이라 랭킹에는 들어가지 않아요.</p>';
+  var list = Q.quiz.questions.map(function (q, k) {
+    return '<li class="' + (Q.ok[k] ? 'g' : 'r') + '"><span>' + (Q.ok[k] ? '○' : '×') + '</span><em>' + esc(q.cat) + '</em> ' +
+      esc(q.ref ? q.ref + (q.type === 'mole' ? '' : ' — ' + { blank: '빈칸', tail: '이어지는 말씀', arrange: '순서 맞추기' }[q.type]) :
+        short(q.type === 'qOfAns' ? q.sub : q.prompt, 42)) + '</li>';
+  }).join('');
+  var cheer = correct === 10 ? '만점! 최고예요!' : correct >= 8 ? '아주 잘했어요!' : correct >= 5 ? '좋아요, 내일도 도전!' : '틀린 문제를 한 번 더 읽어 봐요!';
+  frame('<section class="card result"><div class="tlabel">' + fmtDate(Q.date) + ' · ' + Q.quiz.day + '일째</div>' +
+    '<div class="score">' + score + '<small>점</small></div><p class="cheer">' + cheer + '</p>' +
+    '<p>' + correct + '문제 맞힘 · ' + fmtSec(ms / 1000) + '</p>' + status +
+    '<ul class="review">' + list + '</ul>' +
+    '<div class="row"><button class="btn ghost" id="again">다시 풀기</button><button class="btn" id="home">랭킹 보기</button></div>' +
+    '<p class="seed">' + esc(Q.bank.book.name) + ' · seed ' + Q.quiz.seed + '</p></section>');
+  document.getElementById('home').onclick = function () { S.screen = 'home'; showHome(); };
+  var d = Q.date;
+  document.getElementById('again').onclick = function () { startQuiz(d); };
+  if (rec.pending) sendScore(Q.date, rec).then(function (ok) {
+    var el = document.getElementById('sendst');
+    var m = store(doneKey(d)) || {};
+    if (el) el.textContent = ok ? '랭킹에 올렸어요!' : (m.note || '지금은 못 올렸어요. 처음 화면에 들어가면 다시 올려요.');
+    S.rank = null;
+  });
+}
+
+/* ---------- 시작 ---------- */
+(function init() {
+  S.user = store('awq-user');
+  if (S.user) { S.screen = 'home'; showHome(); } else showAuth('signup');
+})();
+
+</script>
+</body>
+</html>
