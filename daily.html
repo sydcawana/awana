@@ -1041,7 +1041,7 @@ function boardHtml() {
   return '<p class="hint">오늘 ' + Number(B.count) + '명의 친구가 참여했어요!</p><ul class="board">' +
     B.activities.slice(0, 5).map(function (w) {
       var label = w.kind === 'read' ? '🎙️ 낭독' : '🧩 퀴즈';
-      return '<li><span class="tag">' + esc(w.time) + '</span><b>' + esc(w.nick) + ' 친구가 ' + label + '를 완료했어요!</b></li>';
+      return '<li><span class="tag">' + esc(w.time) + '</span><b>' + '*** 친구가 ' + label + '를 완료했어요!</b></li>';
     }).join('') + '</ul>';
 
 }
